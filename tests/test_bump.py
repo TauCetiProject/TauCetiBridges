@@ -134,6 +134,19 @@ class UnstatableTests(Tmp):
         self.assertEqual(len(calls), 1)
 
 
+class ModulesTests(Tmp):
+    def test_the_previous_module_goes_and_the_root_imports_the_new_one(self):
+        (self.tmp / "TauCetiBridges").mkdir()
+        for f in ("From048fffa.json", "From048fffa.lean", "From9a422c5.json", "From9a422c5.lean"):
+            (self.tmp / "TauCetiBridges" / f).write_text("")
+        bump.replace_modules(self.tmp, "TauCetiBridges", "9a422c5")
+        self.assertEqual(sorted(p.name for p in (self.tmp / "TauCetiBridges").iterdir()), ["From9a422c5.json", "From9a422c5.lean"])
+        self.assertEqual((self.tmp / "TauCetiBridges.lean").read_text(), "import TauCetiBridges.From9a422c5\n")
+        bump.replace_modules(self.tmp, "TauCetiBridges", None)  # nothing to bridge at this bump
+        self.assertEqual(list((self.tmp / "TauCetiBridges").iterdir()), [])
+        self.assertEqual((self.tmp / "TauCetiBridges.lean").read_text(), "")
+
+
 class PortedTests(Tmp):
     def test_the_proof_of_the_same_goal_with_the_namespace_renamed(self):
         (self.tmp / "MathlibBridges").mkdir()

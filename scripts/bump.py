@@ -196,6 +196,15 @@ def ported(mathlib_bridges: Path | None, namespace: str, of: str) -> str | None:
     return None
 
 
+def replace_modules(ws: Path, modules: str, keep: str | None) -> None:
+    """Removes every bridges module but ``From<keep>``, and imports that one from the root module (empty when there
+    is none: the previous module leads into the old Mathlib and would not build against the new one)."""
+    for f in (ws / modules).glob("From*"):
+        if keep is None or f.stem != f"From{keep}":
+            f.unlink()
+    (ws / f"{modules}.lean").write_text(f"import {modules}.From{keep}\n" if keep else "")
+
+
 def build(ws: Path, module: str) -> bool:
     r = subprocess.run(["lake", "build", module], cwd=ws, capture_output=True, text=True)
     if r.returncode:
@@ -234,12 +243,14 @@ def main(argv: list[str] | None = None) -> int:
     summary["roots"] = rs
     if not rs:
         print("nothing to bridge")
+        replace_modules(ws, a.modules, None)
         return done()
     blocked = blocked_roots(old, new, rs, work / "round1")
     summary["blocked"] = blocked
     keep = [r for r in rs if r not in blocked]
     print(f"{len(rs)} roots; {len(blocked)} blocked by a changed structure, class or inductive type")
     if not keep:
+        replace_modules(ws, a.modules, None)
         return done()
     c = C.compute(old, new, keep, work / "cone", max_rounds=30)
     c, kept, more = C.restrict(c, keep)
@@ -249,10 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     (ws / a.modules).mkdir(exist_ok=True)
     cone_file = (ws / cone_rel).resolve()
     C.export(old, c, C.goals_of(c, kept), module, "mathlib", a.old_rev, cone_file, work / "cone")
-    for f in (ws / a.modules).glob("From*"):
-        if f.stem != f"From{short}":
-            f.unlink()
-    (ws / f"{a.modules}.lean").write_text(f"import {module}\n")
+    replace_modules(ws, a.modules, short)
     dropped = unstatable(ws, cone_file, imports, work / "goals", a.jobs)
     lean_file = ws / f"{a.modules}/From{short}.lean"
     M.write(lean_file, imports, cone_rel, [])
