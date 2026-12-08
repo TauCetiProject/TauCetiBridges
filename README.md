@@ -63,10 +63,10 @@ Verified:
   forward step where evidence-core's `bridges.roots` gives 14 (a superset of them).
 
 Not verified:
-- Anything on the whole library but the Build of this module and the dataset it publishes.
+- A carry written from this repository's dataset into the site's store (none will be, until the site is ready).
+- Anything on the whole library but the Build of this module and the dataset it publishes (run 2 below).
 - `scripts/bump.py` as one run, and follow.yml: assembled from the steps run separately in the experiment.
 - The module in `experiment/` with `import Mathlib`: it was compiled with the 838 Mathlib modules the subtree imports.
-- Carries from this repository's datasets into the site's store: none will be written until the site is ready.
 
 ## Build
 
@@ -80,6 +80,19 @@ Not verified:
   Ceti's 871,608 declarations it is the only one that shares a name with Mathlib. The module now imports only the 57
   modules that declare what it uses (scripts/Imports.lean, which scripts/bump.py now runs), which share no name with
   Tau Ceti.
+- [Run 2](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/48111253374) (2026-12-08, by hand, on
+  32c0e9d): **green**, 2 h 15 min. The module built with its 57 imports; the 19 bridges rest on Lean's standard
+  axioms; the extraction of all of Tau Ceti and the bridges with `--restored` took 2 h 01 min in 8 parts (7,807
+  modules each), with swap: 14.8 GB of memory and 13.8 GB of swap in use while the parts were merged, 1.1 GB left.
+  It published [dataset-32c0e9dee1c6](https://github.com/TauCetiProject/TauCetiBridges/releases/tag/dataset-32c0e9dee1c6)
+  (358 MB): 871,702 project nodes (Tau Ceti's 871,608 and the bridges' 94), hasher `ltb-meaning/2`, 21 goals of
+  which 19 are proved (`List.utf8Encode` and `Nat.multichoose` open), and 410,414 declarations with a restored hash.
+- That dataset is what the site's carries job reads (checked 2026-12-08, nothing written): it is TauCetiBridges' at
+  its own commit, under the site's hash rule; the 12,244 declarations of the Coalgebra subtree have the same meaning
+  and local hashes as in the site-style dataset of the same Tau Ceti commit; their 526 restored hashes and bridges are
+  those of the local experiment; and `evidence-store carries` (0.11.0) reads it as a bridges dataset of the store and
+  finds 0 carries for the store's records, as expected (the reviews made on Mathlib 048fffa are keyed by the old rule
+  and rest on `Distrib`).
 
 ## Layout
 
