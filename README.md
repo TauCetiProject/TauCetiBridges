@@ -115,6 +115,18 @@ experiment/                        the forward step's module, from the subtree
 - **Reviews older than the bump's old Mathlib**: a carry restores the old Mathlib's hashes only, so a review is
   carried bump by bump, from the version before each.
 
+## Proposed upstream
+
+`scripts/bump.py` works around three things in the LeanTrustBuilders tools, each proposed there (drafts, 2026-12-08):
+- LeanTrustBuilders/bridge-gen#1: leave out after round 1 the roots that a changed structure blocks (the cone that did
+  not settle in 12 rounds);
+- LeanTrustBuilders/annotations#1: `bridge_import` leaves out, with a warning, a goal whose old and new versions have
+  different types (the 19 goals that failed the module);
+- LeanTrustBuilders/evidence-core#1: `bridges.roots(…, changed="meaning")` (14 roots against 287 on the forward step);
+- and LeanTrustBuilders/bridge-gen#2 asks whether a bridge for a re-bundled class (`Distrib`) can be made sound.
+
+Once they land, scripts/bump.py can call bridge-gen and evidence-core for those steps instead.
+
 ## Secrets and variables (none set yet)
 
 - `BRIDGES_APP_ID`, `BRIDGES_APP_KEY`, variable `BRIDGES_BOT`: a GitHub App that opens and merges the pull requests.
