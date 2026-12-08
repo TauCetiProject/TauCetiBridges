@@ -1,0 +1,27 @@
+name: Check
+
+# A pull request from someone other than the bot may only append `@[bridge]` or `@[bridge_refuted]` theorems to the
+# bridges module (bridge-gen check: no set_option, no sorry, no definitions, no other file); Build then checks that it
+# builds and that every bridge rests on Lean's standard axioms. merge.yml merges such a pull request once both pass:
+# the goals, the cone file and the pins are generated, and a proof is checked by Lean, not read by a person.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q "git+https://github.com/LeanTrustBuilders/bridge-gen@v0.2.3"
+      - name: Only bridges appended
+        if: github.event.pull_request.user.login != vars.BRIDGES_BOT && github.event.pull_request.user.login != 'github-actions[bot]'
+        run: bridge-gen check --base "origin/${{ github.base_ref }}" --modules TauCetiBridges

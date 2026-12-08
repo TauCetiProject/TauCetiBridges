@@ -1,0 +1,2 @@
+# bridge-gen, and with it the evidence-core it pins (scripts/bump.py reads datasets with it).
+bridge-gen @ git+https://github.com/LeanTrustBuilders/bridge-gen@v0.2.3

@@ -1,0 +1,175 @@
+name: Build
+
+# Builds the bridges with Tau Ceti, checks that every bridge rests on Lean's standard axioms, extracts the dataset of
+# Tau Ceti and the bridges with the bridge.restored facet (trust-extract --restored), and, run by hand on main,
+# publishes it as the release dataset-<commit12>: the dataset the review site's carrier reads (S3's carries).
+# Lean runs code while elaborating, so the job that builds holds only a read token; the job that publishes runs no Lean.
+#
+# For now it runs only by hand or on a pull request: nothing runs unattended, and nothing tells the review site,
+# until the site has moved to the new hash rule (TauCetiProject/TauCetiReviewSite#1283 and its re-keying) and the
+# owner has chosen the site's carrier. The triggers and steps to enable then are commented out below.
+
+on:
+  # push:
+  #   branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      issues:
+        description: File the goals left open as issues `open bridge` (bridge-gen issues)
+        type: boolean
+        default: false
+
+permissions: {}
+
+env:
+  # The extractor the review site uses from the 0.18 series (data/settings.json `extractor` there, once #1283 has
+  # landed): CBirkbeck/extractor, LeanTrustBuilders/extractor 0.18.0 with two changes proposed upstream. Its hashes
+  # are upstream 0.18.0's.
+  EXTRACTOR_REPO: CBirkbeck/extractor
+  EXTRACTOR_SERIES: '0.18'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    steps:
+      - name: Room on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h / | tail -1
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-mathlib-cache: true
+      # Tau Ceti's outputs from its public Lake cache (anonymous reads), as LeanMachineLearning/bridges takes them.
+      - name: Tau Ceti's outputs, from its public cache
+        run: |
+          cfg="$RUNNER_TEMP/lake-config.toml"
+          printf '[[cache.service]]\nname = "tauceti-public"\nkind = "s3"\nartifactEndpoint = "%s"\nrevisionEndpoint = "%s"\n' \
+            https://cache.taucetiproject.org/artifacts https://cache.taucetiproject.org/revisions > "$cfg"
+          LAKE_CONFIG="$cfg" LAKE_CACHE_DIR="$GITHUB_WORKSPACE/.lake/artifact-cache" \
+            lake cache get --package=TauCeti --service=tauceti-public --repo=TauCetiProject/TauCeti \
+            || echo "::warning::Tau Ceti's outputs not found: it is built from source"
+      - name: Build
+        env:
+          LAKE_CACHE_DIR: ${{ github.workspace }}/.lake/artifact-cache
+          LAKE_ARTIFACT_CACHE: 'true'
+          LAKE_RESTORE_ARTIFACTS: 'true'
+        run: |
+          lake build TauCetiBridges
+          # Tau Ceti whole, as the site's Dataset workflow builds it: what does not build is left out of the dataset.
+          lake build TauCeti 2>&1 | tail -5 || true
+          { lake build TauCeti --no-build 2>&1 || true; } | sed -n '/logged failures/,$s/^- //p' > "$RUNNER_TEMP/unbuilt.txt"
+          if [ -s "$RUNNER_TEMP/unbuilt.txt" ]; then
+            echo "::warning::$(wc -l < "$RUNNER_TEMP/unbuilt.txt") modules of Tau Ceti do not build here and are left out"
+          fi
+          df -h / | tail -1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: bridge-gen, and the tests of scripts/bump.py
+        run: |
+          pip install -q -r scripts/requirements.txt
+          python -m unittest discover -s tests
+      - name: Every bridge rests on Lean's standard axioms
+        run: bridge-gen axioms --workspace . --module TauCetiBridges
+      # The review site's Dataset workflow has needed swap since 2026-11-19; the same here.
+      - name: Swap for the extraction
+        run: |
+          room=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9)
+          if [ "${room:-0}" -ge 45 ]; then
+            sudo fallocate -l 24G /mnt/extract.swap && sudo chmod 600 /mnt/extract.swap && sudo mkswap -q /mnt/extract.swap && sudo swapon /mnt/extract.swap
+          fi
+          sudo sysctl -q -w vm.max_map_count=262144 || true
+          free -h | sed -n 1,3p
+      # Tau Ceti and the bridges as the project: Tau Ceti's declarations get the facet bridge.restored; the bridges'
+      # old copies, goals and theorems are nodes with their annotations and axioms (what a carry of a review of a
+      # rewritten Mathlib definition itself cites). No term notion, statements or signatures: a carry reads hashes
+      # and facets only.
+      - name: Extract the dataset, with the restored hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(sed 's/.*:v\{0,1\}//' lean-toolchain)
+          tag=$(gh release list -R "$EXTRACTOR_REPO" --limit 200 --json tagName \
+            --jq ".[].tagName | select(startswith(\"v$EXTRACTOR_SERIES.\") and endswith(\"-lean-v$v\"))" | sort -V | tail -1)
+          [ -n "$tag" ] || { echo "::error::no $EXTRACTOR_REPO release of the $EXTRACTOR_SERIES series for Lean $v"; exit 1; }
+          gh release download "$tag" -R "$EXTRACTOR_REPO" -p trust-extract-linux-x86_64.tar.gz -D "$RUNNER_TEMP/x"
+          tar -xzf "$RUNNER_TEMP/x/trust-extract-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/x"
+          bin="$RUNNER_TEMP/x/trust-extract/trust-extract"
+          echo "$tag: $("$bin" version | head -1)"
+          ( while sleep 600; do echo "memory $(date -u +%H:%M): $(free -m | awk 'NR==2{printf "used %d MB, available %d MB", $3, $7} NR==3{printf ", swap used %d MB", $3}')"; done ) &
+          watch=$!
+          /usr/bin/time -v -o "$RUNNER_TEMP/extract.time" lake env "$bin" extract --root TauCeti --root TauCetiBridges \
+            --restored TauCetiBridges --repo "$GITHUB_REPOSITORY" --out "$RUNNER_TEMP/dataset" \
+            --parts 8 --jobs 1 --skip-modules-file "$RUNNER_TEMP/unbuilt.txt" \
+            --no-term --no-statements --no-signatures --no-upstream-docs
+          kill $watch 2>/dev/null || true
+          grep -E "Maximum resident set size|Elapsed \(wall clock\)" "$RUNNER_TEMP/extract.time" || true
+          python3 - "$RUNNER_TEMP/dataset" <<'EOF'
+          import json, sys
+          from pathlib import Path
+          d = Path(sys.argv[1]); m = json.loads((d / "meta.json").read_text())
+          facets = {f["name"]: f.get("count") for f in m["facets"]}
+          print("hasher", m["hasher"], "library", m["library"], "counts", m["counts"])
+          print("bridge.restored rows:", facets.get("bridge.restored"))
+          assert "bridge.restored" in facets, "no bridge.restored facet"
+          EOF
+          du -sh "$RUNNER_TEMP/dataset"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dataset
+          path: ${{ runner.temp }}/dataset
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write   # the open goals, when asked
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dataset
+          path: dataset
+      - name: Publish the dataset as the release dataset-<commit12>
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="dataset-${GITHUB_SHA:0:12}"
+          tar -czf dataset.tar.gz -C dataset .
+          notes="The dataset (S2) of Tau Ceti and its bridges at $GITHUB_REPOSITORY $GITHUB_SHA, with the facet bridge.restored (trust-extract --restored)."
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$tag" dataset.tar.gz -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" dataset.tar.gz -R "$GITHUB_REPOSITORY" --latest=false --target "$GITHUB_SHA" \
+              --title "Dataset of $GITHUB_REPOSITORY at ${GITHUB_SHA:0:12}" --notes "$notes"
+          fi
+      - uses: actions/setup-python@v5
+        if: inputs.issues == true
+        with:
+          python-version: '3.12'
+      - name: The open goals, as issues
+        if: inputs.issues == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install -q "git+https://github.com/LeanTrustBuilders/bridge-gen@v0.2.3"
+          bridge-gen issues --dataset dataset --repo "$GITHUB_REPOSITORY" --modules TauCetiBridges
+      # To enable once the site's carrier is chosen: tell the review site, whose carries workflow then reads this
+      # dataset. Needs a token that may dispatch to TauCetiProject/TauCetiReviewSite (secret SITE_DISPATCH_TOKEN).
+      # - name: Tell the review site
+      #   env:
+      #     GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+      #   run: |
+      #     [ -n "$GH_TOKEN" ] || { echo "no SITE_DISPATCH_TOKEN"; exit 0; }
+      #     gh api -X POST repos/TauCetiProject/TauCetiReviewSite/dispatches -f event_type=bridges
