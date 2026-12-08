@@ -21,6 +21,11 @@ changes Tau Ceti needs, each measured on the Coalgebra subtree on 2026-12-08 (RE
 4. **Proofs from mathlib-bridges.** For each goal the ladder leaves open, the proof LeanTrustBuilders/mathlib-bridges
    has for a goal on the same declaration, with the namespace renamed, is tried (6 of the 9 left open at
    048fffa → 9a422c5 built).
+5. **Imports narrowed.** A module written with `import Mathlib` cannot be imported next to the whole of Tau Ceti, as
+   trust-extract --restored does in every part: Tau Ceti declares a name that a Mathlib module it does not import also
+   declares (`IsNonarchimedean.apply_le_one_of_isIntegral`, 2026-12-08). Once the module builds, its imports become
+   the modules that declare what its declarations use (scripts/Imports.lean): 57 for From048fffa, clashing with none of
+   Tau Ceti's 871,608 declarations. If the module does not build with them, it keeps `import Mathlib`, with a warning.
 
   python3 scripts/bump.py --old-dataset DIR --new-dataset DIR --old-workspace DIR --new-workspace DIR \\
       --old-extractor BIN --new-extractor BIN --old-rev SHA [--import Mathlib] [--mathlib-bridges DIR] \\
@@ -205,6 +210,16 @@ def replace_modules(ws: Path, modules: str, keep: str | None) -> None:
     (ws / f"{modules}.lean").write_text(f"import {modules}.From{keep}\n" if keep else "")
 
 
+def used_modules(ws: Path, module: str, out: Path) -> list[str] | None:
+    """The modules that declare what ``module``'s own declarations use (scripts/Imports.lean), or None."""
+    script = Path(__file__).resolve().parent / "Imports.lean"
+    r = subprocess.run(["lake", "env", "lean", "--run", str(script), module, str(out)], cwd=ws, capture_output=True, text=True)
+    if r.returncode:
+        print(r.stdout[-2000:], r.stderr[-2000:], file=sys.stderr)
+        return None
+    return json.loads(out.read_text())
+
+
 def build(ws: Path, module: str) -> bool:
     r = subprocess.run(["lake", "build", module], cwd=ws, capture_output=True, text=True)
     if r.returncode:
@@ -279,6 +294,16 @@ def main(argv: list[str] | None = None) -> int:
     M.write(lean_file, imports, cone_rel, proved)
     if not build(ws, module):
         return 1
+    narrow = used_modules(ws, module, work / "imports.json")
+    if narrow:
+        M.write(lean_file, narrow, cone_rel, proved)
+        if build(ws, module):
+            summary["imports"] = narrow
+        else:
+            print("::warning::the module does not build with the modules it uses alone: it keeps " + ", ".join(imports))
+            M.write(lean_file, imports, cone_rel, proved)
+            if not build(ws, module):
+                return 1
     by_ladder = {x["of"]: next(t["rung"] for t in x["attempts"] if t["error"] is None) for x in results if x["theorem"]}
     stated = {x["of"] for x in results}
     summary.update(module=module, cone=cone_rel, constants=len(c.names), rounds=c.rounds, signature_changed=dropped,

@@ -55,9 +55,9 @@ on the subtree, is in `experiment/`. The first module for the whole library is m
 ## Verified and not
 
 Verified:
-- `TauCetiBridges.From048fffa` builds against `import Mathlib` at Mathlib 9a422c5 (Lean 4.37.0-rc1), locally on
-  2026-12-08; trust-extract's `--restored` counted all 19 of its bridges, which it does only for a bridge on Lean's
-  standard axioms. On GitHub: see "Build" below.
+- `TauCetiBridges.From048fffa` builds at Mathlib 9a422c5 (Lean 4.37.0-rc1), with `import Mathlib` and with the 57
+  modules that declare what it uses (below), locally on 2026-12-08; on GitHub it built with `import Mathlib`, and
+  `bridge-gen axioms` found all 19 of its bridges on Lean's standard axioms (Build run 1, below).
 - Everything in "Measured", on the subtree, locally.
 - `scripts/bump.py`'s logic without Lean (`tests/`), and its roots against the subtree's datasets: 287 roots for the
   forward step where evidence-core's `bridges.roots` gives 14 (a superset of them).
@@ -70,7 +70,16 @@ Not verified:
 
 ## Build
 
-Not run yet on GitHub.
+- [Run 1](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/48101196846) (2026-12-08, by hand, on
+  84760d4): the pins resolved, Mathlib and the whole of Tau Ceti came from their caches (140,986 jobs, 7 minutes), the
+  module built with `import Mathlib`, the tests of scripts/bump.py passed, and the 19 bridges rest on Lean's standard
+  axioms. The extraction then stopped in its first part: `import Mathlib.NumberTheory.NumberField.Ostrowski failed,
+  environment already contains 'IsNonarchimedean.apply_le_one_of_isIntegral' from
+  TauCeti.Analysis.AbsoluteValue.Nonarchimedean`. Tau Ceti declares that name, Mathlib declares it too in a module Tau
+  Ceti does not import, and `--restored` imports the bridges module, then all of Mathlib, in every part. Of Tau
+  Ceti's 871,608 declarations it is the only one that shares a name with Mathlib. The module now imports only the 57
+  modules that declare what it uses (scripts/Imports.lean, which scripts/bump.py now runs), which share no name with
+  Tau Ceti.
 
 ## Layout
 
