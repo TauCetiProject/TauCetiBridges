@@ -1,17 +1,17 @@
 name: Build
 
 # Builds the bridges with Tau Ceti, checks that every bridge rests on Lean's standard axioms, extracts the dataset of
-# Tau Ceti and the bridges with the bridge.restored facet (trust-extract --restored), and, run by hand on main,
-# publishes it as the release dataset-<commit12>: the dataset the review site's carrier reads (S3's carries).
+# Tau Ceti and the bridges with the bridge.restored facet (trust-extract --restored), and, on main (a push, or by
+# hand), publishes it as the release dataset-<commit12>: the dataset the review site's carrier reads (S3's carries).
 # Lean runs code while elaborating, so the job that builds holds only a read token; the job that publishes runs no Lean.
 #
-# For now it runs only by hand or on a pull request: nothing runs unattended, and nothing tells the review site,
-# until the site has moved to the new hash rule (TauCetiProject/TauCetiReviewSite#1283 and its re-keying) and the
-# owner has chosen the site's carrier. The triggers and steps to enable then are commented out below.
+# Live since 2026-12-11 (the owner's go-ahead; the site takes carries since TauCetiProject/TauCetiReviewSite#1289).
+# The site's carries workflow reads the latest dataset here every six hours and after each of its own datasets.
+# Telling it at once (the last, commented step) waits for a token that may dispatch there.
 
 on:
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -179,8 +179,10 @@ jobs:
         run: |
           pip install -q "git+https://github.com/LeanTrustBuilders/bridge-gen@v0.2.3"
           bridge-gen issues --dataset dataset --repo "$GITHUB_REPOSITORY" --modules TauCetiBridges
-      # To enable once the site's carrier is chosen: tell the review site, whose carries workflow then reads this
-      # dataset. Needs a token that may dispatch to TauCetiProject/TauCetiReviewSite (secret SITE_DISPATCH_TOKEN).
+      # Not enabled: tell the review site, whose carries workflow then reads this dataset at once instead of at its
+      # next six-hourly run. Needs a token that may dispatch to TauCetiProject/TauCetiReviewSite (secret
+      # SITE_DISPATCH_TOKEN, which does not exist yet: a fine-grained token, or an App's, with Contents read and write
+      # on that repository alone, which is what GitHub asks of a repository_dispatch).
       # - name: Tell the review site
       #   env:
       #     GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}

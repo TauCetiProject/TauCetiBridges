@@ -4,11 +4,12 @@ name: Merge
 # contribution that only appends bridges. Other pull requests (workflows, scripts, the lakefile) are left to people.
 # As the bot (secrets BRIDGES_APP_ID and BRIDGES_APP_KEY, variable BRIDGES_BOT).
 
-# For now only by hand, with the head commit whose Build passed: nothing runs unattended yet.
+# After each Build since 2026-12-11 (the owner's go-ahead), and by hand with the head commit whose Build passed. It
+# does nothing until the bridges bot exists (variable BRIDGES_BOT): until then people merge.
 on:
-  # workflow_run:
-  #   workflows: [Build]
-  #   types: [completed]
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
   workflow_dispatch:
     inputs:
       sha:
