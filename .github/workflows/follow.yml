@@ -7,12 +7,14 @@ name: Follow
 # pinned here to the new one, replacing the old module, and the open goals filed as issues.
 # With a bridges bot (a GitHub App: secrets BRIDGES_APP_ID and BRIDGES_APP_KEY, variable BRIDGES_BOT) the bot opens a
 # pull request, which merge.yml merges once Build passes; without one the workflow's token pushes a branch, starts its
-# Build, and merges it if it passes (a push made with that token starts no workflow, a dispatch does).
+# Build, and lands it if it passes (a push made with that token starts no workflow, a dispatch does): by merging its
+# pull request, or, where Actions may not open pull requests (this repository's setting today), by moving main to the
+# branch's commit, which a main that moved meanwhile refuses (the next run starts again from the new main).
 
-# For now only by hand: nothing runs unattended until the owner enables the schedule.
+# On its schedule since 2026-12-11 (the owner's go-ahead).
 on:
-  # schedule:
-  #   - cron: '43 */6 * * *'
+  schedule:
+    - cron: '43 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -135,7 +137,8 @@ jobs:
           git push -q -f origin "$branch"
           body="The Tau Ceti commit the review site shows."
           [ -f "$RUNNER_TEMP/summary.json" ] && body="$body"$'\n\n```json\n'"$(cat "$RUNNER_TEMP/summary.json")"$'\n```'
-          gh pr create --head "$branch" --title "$title" --body "$body" || true
+          gh pr create --head "$branch" --title "$title" --body "$body" \
+            || echo "::notice::no pull request opened (Actions may not open them here): the branch lands by a push if its Build passes"
           [ "$WITH_APP" = true ] && exit 0          # the pull request starts Build, merge.yml merges it
           sha=$(git rev-parse HEAD)
           gh workflow run build.yml --ref "$branch"
@@ -145,5 +148,10 @@ jobs:
             [ -n "$run" ] && break; sleep 10
           done
           gh run watch "$run" --exit-status > /dev/null
-          gh pr merge "$branch" --squash --match-head-commit "$sha"
-          gh workflow run build.yml --ref main            # a merge with this token starts no Build
+          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            gh pr merge "$branch" --squash --match-head-commit "$sha"
+          else
+            git push -q origin "$sha:refs/heads/main"     # a fast-forward: refused if main has moved since the checkout
+          fi
+          git push -q origin --delete "$branch" || true
+          gh workflow run build.yml --ref main            # a merge or a push with this token starts no Build

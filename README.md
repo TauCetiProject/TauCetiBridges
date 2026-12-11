@@ -4,9 +4,13 @@ Bridges between the old and the new versions of the Mathlib definitions that Tau
 the dataset by which the [Tau Ceti review site](https://github.com/TauCetiProject/TauCetiReviewSite) is to carry
 reviews across a bump.
 
-**Status (2026-12-08): set up, not in use.** Every workflow runs only by hand or on a pull request; nothing tells the
-review site, and the site takes no carries yet. That waits for the site's move to the hash rule `ltb-meaning/2`
-(TauCetiReviewSite#1283 and its re-keying) and for the owner's choice of the site's carrier.
+**Status (2026-12-11): live.** The review site takes carries (TauCetiReviewSite#1289): its carries workflow reads the
+latest dataset published here every six hours and after each of its own datasets, and writes as the GitHub App
+`tauceti-carrier`. Here, Follow runs every six hours, Build runs on every push to main and publishes, and Merge runs
+after each Build. Two things are not set up, and are the owner's to create (Secrets and variables, below): the token
+that lets Build tell the site at once, and the bridges bot. Without the bot, Follow lands its own branch once its
+Build passes, and people merge contributed bridges. Today's module carries nothing (below); the first module that
+can is the one Follow makes at Tau Ceti's next Mathlib bump.
 
 ## What it does
 
@@ -106,13 +110,13 @@ TauCetiBridges/From<old7>.lean     bridge_import of the cone, and the bridges pr
 scripts/bump.py                    bridge-gen's cone and ladder, with the changes Tau Ceti needs (its docstring)
 tests/                             scripts/bump.py without Lean
 experiment/                        the forward step's module, from the subtree
-.github/workflows/build.yml        build, axioms, extract --restored, publish dataset-<commit12>   (by hand, pull requests)
-.github/workflows/follow.yml       the pin follows the site's; at a Mathlib bump, scripts/bump.py  (by hand)
+.github/workflows/build.yml        build, axioms, extract --restored, publish dataset-<commit12>   (pushes to main, pull requests, by hand)
+.github/workflows/follow.yml       the pin follows the site's; at a Mathlib bump, scripts/bump.py  (every six hours, by hand)
 .github/workflows/check.yml        a contribution only appends @[bridge] / @[bridge_refuted]         (pull requests)
-.github/workflows/merge.yml        merges the bot's pull requests, and contributions that pass       (by hand)
+.github/workflows/merge.yml        merges the bot's pull requests, and contributions that pass       (after Build, by hand; needs the bot)
 ```
 
-## At each bump (once enabled)
+## At each bump
 
 1. Tau Ceti merges a Mathlib bump; the site pins a commit on it and publishes its dataset.
 2. follow.yml sees the site's pin on a new Mathlib: it takes the site's datasets of the last commit pinned here and of
@@ -150,10 +154,15 @@ experiment/                        the forward step's module, from the subtree
 
 Once they land, scripts/bump.py can call bridge-gen and evidence-core for those steps instead.
 
-## Secrets and variables (none set yet)
+## Secrets and variables (none set yet: the owner's to create)
 
-- `BRIDGES_APP_ID`, `BRIDGES_APP_KEY`, variable `BRIDGES_BOT`: a GitHub App that opens and merges the pull requests.
-- `SITE_DISPATCH_TOKEN`: may dispatch to TauCetiProject/TauCetiReviewSite (the commented step at the end of build.yml).
+- `BRIDGES_APP_ID`, `BRIDGES_APP_KEY` (secrets), `BRIDGES_BOT` (variable, the App's bot login): a GitHub App installed
+  here with Contents and Pull requests read and write, which opens Follow's pull requests and merges them and
+  contributed bridges (merge.yml). Without it Follow lands its branch itself once its Build passes, and merge.yml
+  does nothing.
+- `SITE_DISPATCH_TOKEN` (secret): a token that may send a `repository_dispatch` to TauCetiProject/TauCetiReviewSite
+  (Contents read and write on that repository alone), for the commented step at the end of build.yml. Without it
+  the site still reads each new dataset at its next six-hourly carries run.
 
 ## Credits
 
