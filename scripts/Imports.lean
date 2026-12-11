@@ -3,13 +3,14 @@ import Lean
 /-!
 # The imports a bridges module needs
 
-A bridges module written with `import Mathlib` cannot be imported next to the whole of Tau Ceti: Tau Ceti declares
-some names that Mathlib also declares, in modules Tau Ceti does not import (on 2026-12-08,
-`IsNonarchimedean.apply_le_one_of_isIntegral`, also in `Mathlib.NumberTheory.NumberField.Ostrowski`), and
-`trust-extract --restored` imports the bridges module in every part of the extraction. So, once the module builds with
-`import Mathlib`, its imports are narrowed to the modules that declare the constants its own declarations use: the old
-copies' types and values, the goals, and the bridges' proofs. For `TauCetiBridges.From048fffa` that is 57 modules,
-whose 309,631 constants share no name with any of Tau Ceti's 871,608 declarations (where all of Mathlib shares one).
+A bridges module written with `import Mathlib` cannot be imported next to the whole of Tau Ceti when Tau Ceti declares
+a name that Mathlib also declares in a module Tau Ceti does not import, and `trust-extract --restored` imports the
+bridges module in every part of the extraction. On 2026-12-08 there was one such name,
+`IsNonarchimedean.apply_le_one_of_isIntegral` (also in `Mathlib.NumberTheory.NumberField.Ostrowski`);
+TauCetiProject/TauCeti#55880 renamed it, and the modules import `Mathlib` again. Should a name clash again,
+`scripts/bump.py --narrow-imports` narrows a module's imports with this script to the modules that declare the
+constants its own declarations use: the old copies' types and values, the goals, and the bridges' proofs. For
+`TauCetiBridges.From048fffa` that is 57 modules.
 
   lake env lean --run scripts/Imports.lean <Module> <out.json>
 
