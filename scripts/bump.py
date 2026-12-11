@@ -21,14 +21,17 @@ changes Tau Ceti needs, each measured on the Coalgebra subtree on 2026-12-08 (RE
 4. **Proofs from mathlib-bridges.** For each goal the ladder leaves open, the proof LeanTrustBuilders/mathlib-bridges
    has for a goal on the same declaration, with the namespace renamed, is tried (6 of the 9 left open at
    048fffa → 9a422c5 built).
-5. **Imports narrowed.** A module written with `import Mathlib` cannot be imported next to the whole of Tau Ceti, as
-   trust-extract --restored does in every part: Tau Ceti declares a name that a Mathlib module it does not import also
-   declares (`IsNonarchimedean.apply_le_one_of_isIntegral`, 2026-12-08). Once the module builds, its imports become
-   the modules that declare what its declarations use (scripts/Imports.lean): 57 for From048fffa, clashing with none of
-   Tau Ceti's 871,608 declarations. If the module does not build with them, it keeps `import Mathlib`, with a warning.
+5. **Imports narrowed, when asked (`--narrow-imports`).** trust-extract --restored imports the bridges module next
+   to the whole of Tau Ceti in every part, so a module written with `import Mathlib` fails there whenever Tau Ceti
+   declares a name that a Mathlib module it does not import also declares. That happened once
+   (`IsNonarchimedean.apply_le_one_of_isIntegral`, 2026-12-08; TauCetiProject/TauCeti#55880 renamed it, and on
+   2026-12-11 none of Tau Ceti's 935,481 declarations at 53445a2 shared a name with Mathlib 9a422c5 or what it
+   imports). With the flag, once the module builds, its imports become the modules that declare what its declarations
+   use (scripts/Imports.lean): 57 for From048fffa. If the module does not build with them, it keeps `import Mathlib`,
+   with a warning. Without the flag the module keeps `import Mathlib`.
 
   python3 scripts/bump.py --old-dataset DIR --new-dataset DIR --old-workspace DIR --new-workspace DIR \\
-      --old-extractor BIN --new-extractor BIN --old-rev SHA [--import Mathlib] [--mathlib-bridges DIR] \\
+      --old-extractor BIN --new-extractor BIN --old-rev SHA [--import Mathlib] [--narrow-imports] [--mathlib-bridges DIR] \\
       [--modules TauCetiBridges] [--jobs 4] [--work DIR] [--summary FILE]
 
 `--old-dataset`, `--new-dataset`: the site's datasets of the last Tau Ceti commit on the old Mathlib and of the new
@@ -236,6 +239,7 @@ def main(argv: list[str] | None = None) -> int:
     for k in ("old-dataset", "new-dataset", "old-workspace", "new-workspace", "old-extractor", "new-extractor", "old-rev"):
         p.add_argument(f"--{k}", required=True)
     p.add_argument("--import", dest="imports", action="append")
+    p.add_argument("--narrow-imports", action="store_true")
     p.add_argument("--mathlib-bridges")
     p.add_argument("--modules", default="TauCetiBridges")
     p.add_argument("--jobs", type=int, default=4)
@@ -294,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     M.write(lean_file, imports, cone_rel, proved)
     if not build(ws, module):
         return 1
-    narrow = used_modules(ws, module, work / "imports.json")
+    narrow = used_modules(ws, module, work / "imports.json") if a.narrow_imports else None
     if narrow:
         M.write(lean_file, narrow, cone_rel, proved)
         if build(ws, module):

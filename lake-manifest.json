@@ -19,10 +19,10 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "f98bd9c3c208db35fc8f57a4d28b8c152fb83008",
+   "rev": "53445a2072f8b02edac1151bc367cc3c4a725463",
    "name": "TauCeti",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "f98bd9c3c208db35fc8f57a4d28b8c152fb83008",
+   "inputRev": "53445a2072f8b02edac1151bc367cc3c4a725463",
    "inherited": false,
    "configFile": "lakefile.toml"
   },

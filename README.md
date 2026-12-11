@@ -80,6 +80,10 @@ Not verified:
   Ceti's 871,608 declarations it is the only one that shares a name with Mathlib. The module now imports only the 57
   modules that declare what it uses (scripts/Imports.lean, which scripts/bump.py now runs), which share no name with
   Tau Ceti.
+  TauCetiProject/TauCeti#55880 (2026-12-09) renamed Tau Ceti's lemma. On 2026-12-11, none of Tau Ceti's 935,481
+  declarations at 53445a2 (the site's dataset) shares a name with the 826,792 constants of Mathlib 9a422c5 and what
+  it imports, so the module imports `Mathlib` again and the pin moved to 53445a2 (#2); `scripts/bump.py` narrows
+  the imports only when asked (`--narrow-imports`).
 - [Run 2](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/48111253374) (2026-12-08, by hand, on
   32c0e9d): **green**, 2 h 15 min. The module built with its 57 imports; the 19 bridges rest on Lean's standard
   axioms; the extraction of all of Tau Ceti and the bridges with `--restored` took 2 h 01 min in 8 parts (7,807
