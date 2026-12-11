@@ -83,7 +83,8 @@ Not verified:
 - [Run 2](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/48111253374) (2026-12-08, by hand, on
   32c0e9d): **green**, 2 h 15 min. The module built with its 57 imports; the 19 bridges rest on Lean's standard
   axioms; the extraction of all of Tau Ceti and the bridges with `--restored` took 2 h 01 min in 8 parts (7,807
-  modules each), with swap: 14.8 GB of memory and 13.8 GB of swap in use while the parts were merged, 1.1 GB left.
+  modules each), with swap: 14.8 GB of memory and 13.8 GB of swap in use while the parts were merged, 1.1 GB of
+  memory left. Since then the Build adds swap once per filesystem, up to 40 GB each (#1).
   It published [dataset-32c0e9dee1c6](https://github.com/TauCetiProject/TauCetiBridges/releases/tag/dataset-32c0e9dee1c6)
   (358 MB): 871,702 project nodes (Tau Ceti's 871,608 and the bridges' 94), hasher `ltb-meaning/2`, 21 goals of
   which 19 are proved (`List.utf8Encode` and `Nat.multichoose` open), and 410,414 declarations with a restored hash.
