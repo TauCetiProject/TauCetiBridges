@@ -1,0 +1,126 @@
+import {{MODULE}}
+open Lean Elab Command Meta
+
+/-! The proof ladder on the goals of `{{MODULE}}`, in the order of `BRIDGE_GOALS` (lower ones first):
+each rung is tried as a theorem of its own, elaborated synchronously (asynchronous elaboration would
+report a failed proof too late, and add the theorem anyway); the first rung that proves a goal is
+written to `BRIDGE_OUT` as the `@[bridge]` theorem of the module, and later goals may rewrite with it.
+
+This is bridge-gen's ladder (bridge_gen/Ladder.lean.in, 0.2.3), a template that scripts/bump.py fills in, with
+what a bump of the whole library needs (1,259 goals on 2026-12-13, where the subtree it was written on had 24):
+* each goal's result is written to `BRIDGE_OUT` as it comes, one JSON object a line, so that a run that is stopped
+  keeps what it proved;
+* after `BRIDGE_SECONDS` seconds the goals left are not tried: each is written with `untried`, and stays open;
+* the bridges of `BRIDGE_PROVEN` (a JSON list of `[bridge, of, old]`) are in the module already, and are
+  rewritten with too: scripts/bump.py goes on so after Lean died on a goal;
+* a goal is rewritten with the bridges of the declarations its two versions mention (and their auxiliary
+  definitions do), not with every bridge proved so far: a thousand `try rw` a rung otherwise. -/
+
+set_option maxHeartbeats 400000
+set_option Elab.async false
+
+/-- The auxiliary definitions `n`'s value refers to, named under `n`. -/
+def auxOf (n : Name) : CommandElabM (Array Name) := do
+  let some (.defnInfo v) := (← getEnv).find? n | return #[]
+  return v.value.getUsedConstants.filter fun c => n.isPrefixOf c && c != n
+
+/-- A name as a tactic must write it inside a theorem named in a namespace of its own: from the root,
+or a theorem `….bridge.WithTop.instSupSet` would read `WithTop.instSupSet` as itself. -/
+def root (n : Name) : String := s!"_root_.{n}"
+
+/-- The constants the values of `ns` mention. -/
+def mentioned (ns : Array Name) : CommandElabM NameSet := do
+  let mut out : NameSet := {}
+  for n in ns do
+    if let some (.defnInfo v) := (← getEnv).find? n then
+      out := v.value.getUsedConstants.foldl (·.insert ·) out
+  return out
+
+def rungs (old new : Name) (oldAux newAux bridges : Array Name) : Array (String × String) :=
+  let unfold := s!"unfold {root old} {root new}"
+  let unfoldAll := unfold ++ String.join ((oldAux ++ newAux).toList.map fun a => s!"; (try unfold {root a})")
+  let tryRw (dir : String) := String.join (bridges.toList.map fun b => s!"; (try rw [{dir}{root b}])")
+  let unfoldAux := String.join ((oldAux ++ newAux).toList.map fun a => s!"\n  all_goals (try unfold {root a})")
+  let closeWith := " | ".intercalate ("rfl" :: bridges.toList.map fun b => s!"(rw [← {root b}]; rfl)")
+  #[("rfl, reducible and instances", "with_reducible_and_instances rfl"),
+    ("rfl", "rfl"),
+    ("unfold; grind", s!"{unfold}; grind"),
+    ("unfold; simp", s!"{unfold}; simp")] ++
+  (if bridges.isEmpty then #[] else
+    #[("unfold; rewrite with the lower bridges; rfl", s!"{unfoldAll}{tryRw ""}; rfl"),
+      ("unfold; rewrite back to the old ones; rfl", s!"{unfoldAll}{tryRw "← "}; rfl"),
+      ("split the structure; rewrite; rfl",
+        s!"{unfold}\n  congr 1 <;> (try rfl)\n  congr 1 <;> (try rfl){unfoldAux}" ++
+        String.join (bridges.toList.map fun b => s!"\n  all_goals (try rw [{root b}])") ++
+        s!"\n  all_goals (try rfl)\n  all_goals (first | {closeWith})")])
+
+elab "bridge_ladder" : command => do
+  let goalsText ← IO.FS.readFile (← IO.getEnv "BRIDGE_GOALS").get!
+  let goals : Array (String × String × String × String) ← IO.ofExcept (do
+    let j ← Json.parse goalsText
+    (← j.getArr?).mapM fun g => do
+      return (← g.getObjValAs? String "goal", ← g.getObjValAs? String "old", ← g.getObjValAs? String "of",
+        ← g.getObjValAs? String "bridge"))
+  let out ← IO.FS.Handle.mk (← IO.getEnv "BRIDGE_OUT").get! .write
+  let env0 ← getEnv
+  let seconds := ((← IO.getEnv "BRIDGE_SECONDS").bind (·.toNat?)).getD 1000000
+  let start ← IO.monoMsNow
+  -- the bridges proved so far: the bridge, the declaration it is of, and that declaration's old copy; those of
+  -- `BRIDGE_PROVEN` are in the module already (a ladder that goes on after Lean died on a goal)
+  let mut proven : Array (Name × Name × Name) := #[]
+  if let some p ← IO.getEnv "BRIDGE_PROVEN" then
+    let text ← IO.FS.readFile p
+    let before : Array (Array String) ← IO.ofExcept (do fromJson? (← Json.parse text))
+    proven := before.filterMap fun a =>
+      if a.size == 3 && (env0.contains a[0]!.toName) then some (a[0]!.toName, a[1]!.toName, a[2]!.toName) else none
+  let mut k := 0
+  let mut done := 0
+  for (goalS, oldS, ofS, bridgeS) in goals do
+    let goal := goalS.toName
+    -- no goal: the declaration is not in this version (said, so that the goal Lean dies on is the first unsaid)
+    let some ginfo := (← getEnv).find? goal
+      | out.putStrLn (Json.mkObj [("of", ofS), ("absent", true)]).compress; out.flush; continue
+    if (← IO.monoMsNow) - start > seconds * 1000 then
+      out.putStrLn (Json.mkObj [("goal", goalS), ("of", ofS), ("old", oldS), ("bridge", bridgeS), ("theorem", Json.null),
+        ("attempts", Json.arr #[]), ("untried", true)]).compress
+      continue
+    let lps := ginfo.levelParams
+    let univs := if lps.isEmpty then "" else ".{" ++ ", ".intercalate (lps.map toString) ++ "}"
+    let bridgeName := bridgeS.toName
+    let oldAux ← auxOf oldS.toName
+    let newAux ← auxOf ofS.toName
+    let used ← mentioned (#[oldS.toName, ofS.toName] ++ oldAux ++ newAux)
+    let bridges := proven.filterMap fun (b, n, o) => if used.contains n || used.contains o then some b else none
+    let mut proved : Option String := none
+    let mut attempts : Array Json := #[]
+    for (label, tac) in rungs oldS.toName ofS.toName oldAux newAux bridges do
+      k := k + 1
+      let body := s!" := by\n  delta {root goal}\n  intros\n  {tac}"
+      let src := s!"theorem {bridgeName.getPrefix}.try_{k}{univs} : {root goal}{univs}{body}"
+      let before := (← get).messages
+      let err ← match Parser.runParserCategory (← getEnv) `command src with
+        | .error e => pure (some s!"parse error: {e}")
+        | .ok stx => do
+          elabCommand stx
+          let errs := (← get).messages.toList.drop before.toList.length |>.filter (·.severity == .error)
+          modify fun st => { st with messages := before }
+          match errs.head? with
+          | some m => pure (some ((((← m.data.toString).replace "\n" " ").take 300).toString))
+          | none => pure (if (← getEnv).contains (bridgeName.getPrefix ++ Name.mkSimple s!"try_{k}") then none else some "not added")
+      attempts := attempts.push (Json.mkObj [("rung", label), ("error", toJson err)])
+      if err.isNone then
+        let final := s!"@[bridge] theorem {bridgeName}{univs} : {root goal}{univs}{body}"
+        match Parser.runParserCategory (← getEnv) `command final with
+        | .ok stx => elabCommand stx
+        | .error _ => pure ()
+        proved := some final
+        proven := proven.push (bridgeName, ofS.toName, oldS.toName)
+        break
+    out.putStrLn (Json.mkObj [("goal", goalS), ("of", ofS), ("old", oldS), ("bridge", toString bridgeName),
+      ("theorem", toJson proved), ("attempts", Json.arr attempts)]).compress
+    out.flush
+    done := done + 1
+    if done % 50 == 0 then
+      IO.eprintln s!"ladder: {done} goals tried, {proven.size} proved, {((← IO.monoMsNow) - start) / 60000} min"
+
+bridge_ladder

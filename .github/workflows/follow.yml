@@ -1,49 +1,69 @@
 name: Follow
 
-# Every six hours, or on demand: moves the Tau Ceti pin to the commit the review site shows
-# (TauCetiProject/TauCetiReviewSite, data/settings.json `tauceti`). On the same Mathlib as the bridges here, that is
+# Every six hours, or on demand: moves the Tau Ceti pin to the commit the review site is built from
+# (TauCetiProject/TauCetiReviewSite: its pin, data/settings.json `tauceti`, once that commit's dataset is published;
+# until then the newest dataset it has published: scripts/pins.py). On the same Mathlib as the bridges here, that is
 # all: Build extracts the new dataset, and the site's carrier carries what it justifies. On a newer Mathlib (a bump of
 # Tau Ceti), it runs scripts/bump.py first: a new module TauCetiBridges/From<old7> of the bridges from the Mathlib
-# pinned here to the new one, replacing the old module, and the open goals filed as issues.
+# pinned here to the new one, replacing the old module.
+#
+# Two jobs, each with a time limit of its own. `bridges` runs Lean (the cone, the goals, the proof ladder) with a
+# read token and hands over the moved pins and the module as an artifact. `land` runs no Lean: it commits them to
+# the branch follow-<pin12>, starts that branch's Build and waits for it, and lands the branch if it passes.
 # With a bridges bot (a GitHub App: secrets BRIDGES_APP_ID and BRIDGES_APP_KEY, variable BRIDGES_BOT) the bot opens a
-# pull request, which merge.yml merges once Build passes; without one the workflow's token pushes a branch, starts its
-# Build, and lands it if it passes (a push made with that token starts no workflow, a dispatch does): by merging its
-# pull request, or, where Actions may not open pull requests (this repository's setting today), by moving main to the
-# branch's commit, which a main that moved meanwhile refuses (the next run starts again from the new main).
+# pull request, which merge.yml merges once Build passes. Without one the workflow's token lands the branch (a push
+# made with that token starts no workflow, a dispatch does): by merging its pull request, after which Build is
+# started on main to publish; or, where Actions may not open pull requests (this repository's setting today), by
+# moving main to the branch's commit, which a main that moved meanwhile refuses (the next run starts again from the
+# new main), and by publishing the dataset its Build extracted, which is that commit's: no second Build.
+#
+# Until 2026-12-13 it was one job of 340 minutes, which neither of its two runs at a bump finished: the first took
+# the site's pin while its dataset was not published (`release not found`), the second spent its 340 minutes in
+# scripts/bump.py (one Lean module per goal), with the two and a half hours of the Build it waits for still to come.
 
 # On its schedule since 2026-12-11 (the owner's go-ahead).
 on:
   schedule:
     - cron: '43 */6 * * *'
   workflow_dispatch:
+    inputs:
+      pin:
+        description: A Tau Ceti commit to pin instead of the one the site is built from (the site must have published its dataset)
+        type: string
+        default: ''
+      land:
+        description: Land the branch once its Build passes, and publish its dataset (off, the branch and its Build are left for people to look at)
+        type: boolean
+        default: true
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  actions: write
+permissions: {}
 
 concurrency:
   group: follow
 
+env:
+  # The extractor the review site uses (as in build.yml).
+  EXTRACTOR_REPO: CBirkbeck/extractor
+  EXTRACTOR_SERIES: '0.18'
+
 jobs:
-  follow:
+  bridges:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    outputs:
+      moved: ${{ steps.where.outputs.moved }}
+      bump: ${{ steps.where.outputs.bump }}
+      pin: ${{ steps.where.outputs.pin }}
     env:
-      APP_ID: ${{ secrets.BRIDGES_APP_ID }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Room for two Mathlibs
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
-      - id: app
-        if: env.APP_ID != ''
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: ${{ secrets.BRIDGES_APP_ID }}
-          private-key: ${{ secrets.BRIDGES_APP_KEY }}
       - uses: actions/checkout@v4
         with:
-          token: ${{ steps.app.outputs.token || github.token }}
+          ref: ${{ github.sha }}
       - name: elan
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -55,28 +75,19 @@ jobs:
       - name: Where the site is, and where we are
         id: where
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          PIN: ${{ inputs.pin }}
         run: |
           set -euo pipefail
-          file() { gh api "repos/$1/contents/$2?ref=$3" --jq .content | base64 -d; }
-          mathlib() { python3 -c "import json, sys; print(next(p['rev'] for p in json.load(sys.stdin)['packages'] if p['name'] == 'mathlib'))"; }
-          pin=$(file TauCetiProject/TauCetiReviewSite data/settings.json main | python3 -c "import json, sys; print(json.load(sys.stdin)['tauceti'])")
-          here=$(python3 -c "import json; print(next(p['rev'] for p in json.load(open('lake-manifest.json'))['packages'] if p['name'] == 'TauCeti'))")
-          [ "$pin" != "$here" ] || { echo "the pin is the site's"; echo "moved=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          old=$(mathlib < lake-manifest.json); new=$(file TauCetiProject/TauCeti lake-manifest.json "$pin" | mathlib)
-          echo "moved=true" >> "$GITHUB_OUTPUT"
-          { echo "pin=$pin"; echo "here=$here"; echo "old_mathlib=$old"; echo "new_mathlib=$new"; } >> "$GITHUB_OUTPUT"
-          [ "$old" = "$new" ] && echo "bump=false" >> "$GITHUB_OUTPUT" || echo "bump=true" >> "$GITHUB_OUTPUT"
+          python3 scripts/pins.py ${PIN:+--pin "$PIN"} | tee -a "$GITHUB_OUTPUT"
       - name: Move the pin
         if: steps.where.outputs.moved == 'true'
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           PIN: ${{ steps.where.outputs.pin }}
+          TOOLCHAIN: ${{ steps.where.outputs.toolchain }}
         run: |
           set -euo pipefail
-          toolchain=$(gh api "repos/TauCetiProject/TauCeti/contents/lean-toolchain?ref=$PIN" --jq .content | base64 -d)
           # TrustAnnotations' commit for that toolchain: its branch lean-v<version>, or main when there is none yet.
-          v=${toolchain##*:}
+          v=${TOOLCHAIN##*:}
           ta=$(git ls-remote https://github.com/LeanTrustBuilders/annotations "refs/heads/lean-$v" | cut -f1)
           [ -n "$ta" ] || ta=$(git ls-remote https://github.com/LeanTrustBuilders/annotations refs/heads/main | cut -f1)
           python3 - "$PIN" "$ta" <<'EOF'
@@ -87,71 +98,137 @@ jobs:
               t = re.sub(rf'(name = "{name}"\n(?:[^\[\n].*\n)*?rev = )"[^"]*"', rf'\g<1>"{rev}"', t)
           p.write_text(t)
           EOF
-          echo "$toolchain" > lean-toolchain
+          echo "$TOOLCHAIN" > lean-toolchain
           lake update TauCeti TrustAnnotations
-          gh api "repos/TauCetiProject/TauCeti/contents/lean-toolchain?ref=$PIN" --jq .content | base64 -d > lean-toolchain
-      # A bump of Mathlib: the bridges from the Mathlib pinned here, from the site's datasets of the last commit on it
-      # and of the new pin (the site keeps them as releases dataset-<commit12>).
+          echo "$TOOLCHAIN" > lean-toolchain     # `lake update` may rewrite it
+          git diff --stat
+      # A bump of Mathlib: the bridges from the Mathlib pinned here, from the site's datasets of the last commit it
+      # published on that Mathlib and of the new pin (the site keeps them as releases dataset-<commit12>).
+      - name: Swap
+        if: steps.where.outputs.bump == 'true'
+        run: scripts/swap.sh 40
       - name: The bridges of the bump
         if: steps.where.outputs.bump == 'true'
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           OLD_MATHLIB: ${{ steps.where.outputs.old_mathlib }}
-          HERE: ${{ steps.where.outputs.here }}
+          OLD: ${{ steps.where.outputs.old_dataset }}
+          OLD_TOOLCHAIN: ${{ steps.where.outputs.old_toolchain }}
           PIN: ${{ steps.where.outputs.pin }}
         run: |
           set -euo pipefail
           w="$RUNNER_TEMP/bump"; mkdir -p "$w"
-          for c in "$HERE" "$PIN"; do
+          for c in "$OLD" "$PIN"; do
             gh release download "dataset-${c:0:12}" -R TauCetiProject/TauCetiReviewSite -p dataset.tar.gz -D "$w/ds-${c:0:12}"
             tar -xzf "$w/ds-${c:0:12}/dataset.tar.gz" -C "$w/ds-${c:0:12}" && rm "$w/ds-${c:0:12}/dataset.tar.gz"
           done
-          old_tc=$(gh api "repos/TauCetiProject/TauCeti/contents/lean-toolchain?ref=$HERE" --jq .content | base64 -d)
           python3 -c "from bridge_gen.bump import old_workspace; from pathlib import Path; import sys; old_workspace(Path(sys.argv[1]), 'mathlib', 'https://github.com/leanprover-community/mathlib4', sys.argv[2], sys.argv[3])" \
-            "$w/old" "$OLD_MATHLIB" "$old_tc"
-          lake exe cache get
+            "$w/old" "$OLD_MATHLIB" "$OLD_TOOLCHAIN"
+          lake exe cache get > "$w/cache-get.log" 2>&1 || { tail -20 "$w/cache-get.log"; exit 1; }
           lake build TrustAnnotations
-          ox=$(python3 -c "from bridge_gen.bump import install_extractor; from pathlib import Path; import sys; print(install_extractor(sys.argv[1], Path(sys.argv[2])))" "$old_tc" "$w")
-          nx=$(python3 -c "from bridge_gen.bump import install_extractor; from pathlib import Path; import sys; print(install_extractor(sys.argv[1], Path(sys.argv[2])))" "$(cat lean-toolchain)" "$w")
+          ox=$(scripts/extractor.sh "$OLD_TOOLCHAIN" "$w/x")
+          nx=$(scripts/extractor.sh "$(cat lean-toolchain)" "$w/x")
           git clone -q --depth 1 https://github.com/LeanTrustBuilders/mathlib-bridges "$w/mathlib-bridges"
-          python3 scripts/bump.py --old-dataset "$w/ds-${HERE:0:12}" --new-dataset "$w/ds-${PIN:0:12}" \
+          ( while sleep 600; do echo "memory $(date -u +%H:%M): $(free -m | awk 'NR==2{printf "used %d MB, available %d MB", $3, $7} NR==3{printf ", swap used %d MB", $3}')"; done ) &
+          watch=$!
+          python3 scripts/bump.py --old-dataset "$w/ds-${OLD:0:12}" --new-dataset "$w/ds-${PIN:0:12}" \
             --old-workspace "$w/old" --new-workspace . --old-extractor "$ox" --new-extractor "$nx" --old-rev "$OLD_MATHLIB" \
             --mathlib-bridges "$w/mathlib-bridges" --work "$w/work" --summary "$RUNNER_TEMP/summary.json"
-          cat "$RUNNER_TEMP/summary.json"
-      - name: Open the pull request, or land the branch
+          kill $watch 2>/dev/null || true
+          python3 scripts/summary.py "$RUNNER_TEMP/summary.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: What moved
         if: steps.where.outputs.moved == 'true'
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/follow"
+          # the pins, the root module and the modules (a module that went is absent from the archive, and goes)
+          tar -cf "$RUNNER_TEMP/follow/tree.tar" lakefile.toml lake-manifest.json lean-toolchain TauCetiBridges.lean TauCetiBridges
+          [ ! -f "$RUNNER_TEMP/summary.json" ] || cp "$RUNNER_TEMP/summary.json" "$RUNNER_TEMP/follow/"
+          ls -la "$RUNNER_TEMP/follow" TauCetiBridges
+      - uses: actions/upload-artifact@v4
+        if: steps.where.outputs.moved == 'true'
+        with:
+          name: follow
+          path: ${{ runner.temp }}/follow
+          if-no-files-found: error
+          retention-days: 7
+
+  land:
+    needs: bridges
+    if: needs.bridges.outputs.moved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      APP_ID: ${{ secrets.BRIDGES_APP_ID }}
+    steps:
+      - id: app
+        if: env.APP_ID != ''
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.BRIDGES_APP_ID }}
+          private-key: ${{ secrets.BRIDGES_APP_KEY }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          token: ${{ steps.app.outputs.token || github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: follow
+          path: ${{ runner.temp }}/follow
+      - name: Open the pull request, or land the branch
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           BOT: ${{ env.APP_ID != '' && vars.BRIDGES_BOT || 'github-actions[bot]' }}
           WITH_APP: ${{ env.APP_ID != '' }}
-          PIN: ${{ steps.where.outputs.pin }}
+          PIN: ${{ needs.bridges.outputs.pin }}
+          LAND: ${{ github.event_name != 'workflow_dispatch' || inputs.land }}
         run: |
           set -euo pipefail
+          rm -rf TauCetiBridges
+          tar -xf "$RUNNER_TEMP/follow/tree.tar"
+          summary="$RUNNER_TEMP/follow/summary.json"
           if [ -z "$(git status --porcelain)" ]; then echo "nothing changed"; exit 0; fi
           branch="follow-${PIN:0:12}"
-          title="Tau Ceti ${PIN:0:12}$( [ -f "$RUNNER_TEMP/summary.json" ] && echo ', with the bridges of its Mathlib bump')"
+          title="Tau Ceti ${PIN:0:12}$( [ -f "$summary" ] && echo ', with the bridges of its Mathlib bump')"
           id=$(gh api "users/$BOT" --jq .id)
           git switch -c "$branch"
           git add -A
-          git -c user.name="$BOT" -c user.email="$id+$BOT@users.noreply.github.com" commit -q -m "$title"
+          body="The Tau Ceti commit the review site is built from."
+          [ -f "$summary" ] && body="$body"$'\n\n'"$(python3 scripts/summary.py "$summary")"
+          git -c user.name="$BOT" -c user.email="$id+$BOT@users.noreply.github.com" commit -q -m "$title" -m "$body"
           git push -q -f origin "$branch"
-          body="The Tau Ceti commit the review site shows."
-          [ -f "$RUNNER_TEMP/summary.json" ] && body="$body"$'\n\n```json\n'"$(cat "$RUNNER_TEMP/summary.json")"$'\n```'
           gh pr create --head "$branch" --title "$title" --body "$body" \
             || echo "::notice::no pull request opened (Actions may not open them here): the branch lands by a push if its Build passes"
           [ "$WITH_APP" = true ] && exit 0          # the pull request starts Build, merge.yml merges it
           sha=$(git rev-parse HEAD)
           gh workflow run build.yml --ref "$branch"
+          run=
           for _ in $(seq 30); do
             run=$(gh run list -w build.yml -b "$branch" -e workflow_dispatch -L 5 --json databaseId,headSha \
               --jq ".[] | select(.headSha == \"$sha\") | .databaseId" | head -1)
             [ -n "$run" ] && break; sleep 10
           done
-          gh run watch "$run" --exit-status > /dev/null
+          [ -n "$run" ] || { echo "::error::the Build of $branch did not start"; exit 1; }
+          echo "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+          [ "$LAND" = true ] || { echo "::notice::not landing (asked): $branch and its Build $run are left"; exit 0; }
+          # once a minute: the workflow's token has 1,000 requests an hour
+          gh run watch "$run" --interval 60 --exit-status > /dev/null
           if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
             gh pr merge "$branch" --squash --match-head-commit "$sha"
-          else
-            git push -q origin "$sha:refs/heads/main"     # a fast-forward: refused if main has moved since the checkout
+            git push -q origin --delete "$branch" || true
+            gh workflow run build.yml --ref main          # a merge with this token starts no Build
+            exit 0
           fi
+          git push -q origin "$sha:refs/heads/main"       # a fast-forward: refused if main has moved since the checkout
           git push -q origin --delete "$branch" || true
-          gh workflow run build.yml --ref main            # a merge or a push with this token starts no Build
+          # main is the commit that Build extracted: its dataset is main's, and is published as build.yml publishes it.
+          gh run download "$run" -n dataset -D "$RUNNER_TEMP/dataset"
+          tar -czf "$RUNNER_TEMP/dataset.tar.gz" -C "$RUNNER_TEMP/dataset" .
+          commit=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['library']['commit'])" "$RUNNER_TEMP/dataset/meta.json")
+          [ "$commit" = "$sha" ] || { echo "::error::the dataset is of $commit, not of $sha"; exit 1; }
+          gh release create "dataset-${sha:0:12}" "$RUNNER_TEMP/dataset.tar.gz" --latest=false --target "$sha" \
+            --title "Dataset of $GITHUB_REPOSITORY at ${sha:0:12}" \
+            --notes "The dataset (S2) of Tau Ceti and its bridges at $GITHUB_REPOSITORY $sha, with the facet bridge.restored (trust-extract --restored)."

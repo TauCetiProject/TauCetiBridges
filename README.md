@@ -9,8 +9,9 @@ latest dataset published here every six hours and after each of its own datasets
 `tauceti-carrier`. Here, Follow runs every six hours, Build runs on every push to main and publishes, and Merge runs
 after each Build. Two things are not set up, and are the owner's to create (Secrets and variables, below): the token
 that lets Build tell the site at once, and the bridges bot. Without the bot, Follow lands its own branch once its
-Build passes, and people merge contributed bridges. Today's module carries nothing (below); the first module that
-can is the one Follow makes at Tau Ceti's next Mathlib bump.
+Build passes, and people merge contributed bridges. The module `From048fffa` carries nothing (below); the first
+module that can is the one Follow makes at Tau Ceti's Mathlib bump of 2026-12-12 (9a422c5 → a7bad5a), which its
+first two runs did not make ("The first bump", below).
 
 ## What it does
 
@@ -69,8 +70,46 @@ Verified:
 Not verified:
 - A carry written from this repository's dataset into the site's store (none will be, until the site is ready).
 - Anything on the whole library but the Build of this module and the dataset it publishes (run 2 below).
-- `scripts/bump.py` as one run, and follow.yml: assembled from the steps run separately in the experiment.
+- `scripts/bump.py` as one run, and follow.yml, on GitHub: on 2026-12-13 every step of bump.py was run on the whole
+  library's bump on a workstation against prebuilt Mathlibs (the numbers of "The first bump"), not yet as one run
+  on a runner.
 - The module in `experiment/` with `import Mathlib`: it was compiled with the 838 Mathlib modules the subtree imports.
+
+## The first bump (2026-12-12, Mathlib 9a422c5 → a7bad5a, Lean 4.37.0-rc1 → -rc2)
+
+Tau Ceti bumped at 07:13 UTC (TauCetiProject/TauCeti#56588). Nothing was carried for a day and a half, for four
+reasons, each mended on 2026-12-13:
+
+1. **Build on main lost its runner** ([run](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/48857089781),
+   2026-12-11): `The hosted runner lost communication with the server`, 67 minutes into the extraction; the step's
+   log did not survive. One part of the extraction alone has 12.8 GB resident on a runner of 15 GB, and the one
+   process kept every part's result until the end. The extraction now runs each part on a runner of its own
+   (`trust-extract --only-part`) and merges them on one more (`--merge-parts`): the same dataset, in about an hour
+   instead of two to two and a half.
+2. **Follow took the site's pin before its dataset existed**
+   ([run](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/48989382265), 2026-12-12 15:06):
+   `release not found` for `dataset-c7c4564a2d2b`, which the site published at 19:44. The site moves its pin, then
+   extracts for two hours and more. Follow now pins the commit the site is *built from* (scripts/pins.py: the pin
+   once its dataset is published, the newest published dataset until then), and takes as the old side the newest
+   site dataset on the old Mathlib rather than the commit pinned here.
+3. **scripts/bump.py did not end** ([run](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49083500699),
+   2026-12-13 07:45, cancelled by its own 340-minute limit at 13:26 with nothing printed). Measured since, on the
+   same two datasets (e0c9948 and b8a530d): 5,615 roots, 4,438 of them blocked in round 1, a cone of 4,569
+   constants (3,058 theorems with their proofs), 1,259 goals. Three steps do not scale to that:
+   - *the goals that cannot be stated*: one Lean module per goal, each importing Mathlib and rebuilding the whole
+     cone (40 s each, four at a time: three and a half hours on a fast machine). Now one run of Lean for all of
+     them (scripts/Goals.lean.in): 38 s, 32 of the 1,259 cannot be stated.
+   - *the cone file*: `trust-extract bridge-export` (0.18.3) takes time quadratic in the number of expression
+     nodes (it copies its array of nodes at each one it adds); the cone has 1,067,204. More than 40 minutes in one
+     run, 80 s in runs of 150 constants merged (`export_cone`, `merge_cones`): the same file, 27 MB.
+   - *the cone*: a theorem's proof can reach a rewritten class too, and bridge-gen follows the proofs of roots that
+     are blocked anyway; its closure was still growing after 16 rounds. `settle` leaves out after every round the
+     roots found blocked: 13 rounds, 192 more roots blocked through proofs, 985 kept.
+   It also printed nothing until its end, and Follow waited for the two-and-a-half-hour Build inside the same
+   340-minute job. bump.py now says where it is; the ladder (scripts/Ladder.lean.in, bridge-gen's with a time
+   limit, results written as they come, and a restart after the goal Lean dies on) is bounded; Follow is two jobs.
+4. Follow would then have built everything twice (its branch, then main again to publish): it now publishes the
+   dataset its branch's Build extracted, since main becomes that very commit.
 
 ## Build
 
@@ -112,10 +151,16 @@ TauCetiBridges.lean                imports the current module
 TauCetiBridges/From<old7>.json     the cone: the old Mathlib's kernel terms, written by trust-extract bridge-export
 TauCetiBridges/From<old7>.lean     bridge_import of the cone, and the bridges proved
 scripts/bump.py                    bridge-gen's cone and ladder, with the changes Tau Ceti needs (its docstring)
-tests/                             scripts/bump.py without Lean
+scripts/Goals.lean.in              the goals bridge_import cannot state, in one run of Lean (bump.py fills it in)
+scripts/Ladder.lean.in             bridge-gen's proof ladder, bounded in time and restartable (bump.py fills it in)
+scripts/pins.py                    the commit Follow pins, and the two site datasets of a bump
+scripts/summary.py                 bump.py's summary in a few lines (the pull request, the commit, the run's page)
+scripts/extractor.sh, swap.sh      the site's trust-extract for a toolchain; swap on the runner's disks
+tests/                             the scripts without Lean or GitHub
+.github/actions/workspace          the built workspace (Lean, Mathlib and Tau Ceti from their caches, lake build)
 experiment/                        the forward step's module, from the subtree
-.github/workflows/build.yml        build, axioms, extract --restored, publish dataset-<commit12>   (pushes to main, pull requests, by hand)
-.github/workflows/follow.yml       the pin follows the site's; at a Mathlib bump, scripts/bump.py  (every six hours, by hand)
+.github/workflows/build.yml        build, axioms; extract --restored in 8 parts, a runner each; merge; publish dataset-<commit12>   (pushes to main, pull requests, by hand)
+.github/workflows/follow.yml       the pin follows the site's; at a Mathlib bump, scripts/bump.py; then Build, and landing  (every six hours, by hand)
 .github/workflows/check.yml        a contribution only appends @[bridge] / @[bridge_refuted]         (pull requests)
 .github/workflows/merge.yml        merges the bot's pull requests, and contributions that pass       (after Build, by hand; needs the bot)
 ```
@@ -123,13 +168,16 @@ experiment/                        the forward step's module, from the subtree
 ## At each bump
 
 1. Tau Ceti merges a Mathlib bump; the site pins a commit on it and publishes its dataset.
-2. follow.yml sees the site's pin on a new Mathlib: it takes the site's datasets of the last commit pinned here and of
-   the new pin, builds the old Mathlib from its cache in a workspace of its own, moves the pins, and runs
-   scripts/bump.py: roots (upstream declarations whose meaning changed under declarations stale underneath), roots
-   blocked by a rewritten structure or class, the cone of the others, goals that cannot be stated dropped, the proof
-   ladder, mathlib-bridges' proofs for goals left open. It opens a pull request with the summary.
+2. follow.yml sees the commit the site is built from on a new Mathlib: its first job takes the site's datasets of
+   the last commit on the old Mathlib and of that commit, builds the old Mathlib from its cache in a workspace of
+   its own, moves the pins, and runs scripts/bump.py: roots (upstream declarations whose meaning changed under
+   declarations stale underneath), roots blocked by a rewritten structure or class (round by round), the cone of
+   the others, goals that cannot be stated dropped, the proof ladder, mathlib-bridges' proofs for goals left open.
+   Its second job commits that to the branch follow-<pin12> with the summary, starts the branch's Build, and lands
+   the branch when the Build passes.
 3. Build checks that the module builds and every bridge rests on `propext`, `Classical.choice` and `Quot.sound` only,
-   extracts the dataset with `--restored`, and on main publishes it.
+   extracts the dataset with `--restored`, and on main publishes it (Follow publishes the one its branch's Build
+   extracted when main becomes that commit).
 4. The site's carrier adds the carries that dataset justifies; the site's evidence check verifies each one against it.
 5. Goals left open become issues `open bridge`. A pull request that only appends a `@[bridge]` theorem for one is
    merged once Check and Build pass, and the next dataset carries what it unblocks.
@@ -148,12 +196,17 @@ experiment/                        the forward step's module, from the subtree
 
 ## Proposed upstream
 
-`scripts/bump.py` works around three things in the LeanTrustBuilders tools, each proposed there (drafts, 2026-12-08):
+`scripts/bump.py` works around these things in the LeanTrustBuilders tools, the first three proposed there (drafts,
+2026-12-08; none merged on 2026-12-13):
 - LeanTrustBuilders/bridge-gen#1: leave out after round 1 the roots that a changed structure blocks (the cone that did
-  not settle in 12 rounds);
+  not settle in 12 rounds). At the size of the whole library it has to be after *every* round (`settle`): not
+  proposed yet;
 - LeanTrustBuilders/annotations#1: `bridge_import` leaves out, with a warning, a goal whose old and new versions have
-  different types (the 19 goals that failed the module);
+  different types (the 19 goals that failed the module). Until it lands scripts/Goals.lean.in finds them;
 - LeanTrustBuilders/evidence-core#1: `bridges.roots(…, changed="meaning")` (14 roots against 287 on the forward step);
+- not proposed yet: `trust-extract bridge-export` in linear time (`TrustExtractor.Bridge.encExpr` and `encLevel`
+  read `s.exprs.size` after `s.exprs.push`, so the array is shared and copied at every node), and bridge-gen's
+  ladder with a time limit and its results written as they come (scripts/Ladder.lean.in);
 - and LeanTrustBuilders/bridge-gen#2 asks whether a bridge for a re-bundled class (`Distrib`) can be made sound.
 
 Once they land, scripts/bump.py can call bridge-gen and evidence-core for those steps instead.

@@ -1,0 +1,43 @@
+name: The built workspace
+description: >
+  Room on the runner, Lean, Mathlib from its cache, Tau Ceti from its public Lake cache, and `lake build` of the
+  bridges and of the whole of Tau Ceti; the modules of Tau Ceti that do not build are listed in
+  $RUNNER_TEMP/unbuilt.txt. Every job of build.yml that runs Lean starts with it (after actions/checkout).
+runs:
+  using: composite
+  steps:
+    - name: Room on the runner
+      shell: bash
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+        df -h / | tail -1
+    - uses: leanprover/lean-action@v1
+      with:
+        auto-config: false
+        use-mathlib-cache: true
+    # Tau Ceti's outputs from its public Lake cache (anonymous reads), as LeanMachineLearning/bridges takes them.
+    - name: Tau Ceti's outputs, from its public cache
+      shell: bash
+      run: |
+        cfg="$RUNNER_TEMP/lake-config.toml"
+        printf '[[cache.service]]\nname = "tauceti-public"\nkind = "s3"\nartifactEndpoint = "%s"\nrevisionEndpoint = "%s"\n' \
+          https://cache.taucetiproject.org/artifacts https://cache.taucetiproject.org/revisions > "$cfg"
+        LAKE_CONFIG="$cfg" LAKE_CACHE_DIR="$GITHUB_WORKSPACE/.lake/artifact-cache" \
+          lake cache get --package=TauCeti --service=tauceti-public --repo=TauCetiProject/TauCeti > "$RUNNER_TEMP/cache-get.log" 2>&1 \
+          || echo "::warning::Tau Ceti's outputs not found: it is built from source"
+        tail -3 "$RUNNER_TEMP/cache-get.log"
+    - name: Build
+      shell: bash
+      env:
+        LAKE_CACHE_DIR: ${{ github.workspace }}/.lake/artifact-cache
+        LAKE_ARTIFACT_CACHE: 'true'
+        LAKE_RESTORE_ARTIFACTS: 'true'
+      run: |
+        lake build TauCetiBridges
+        # Tau Ceti whole, as the site's Dataset workflow builds it: what does not build is left out of the dataset.
+        lake build TauCeti 2>&1 | tail -5 || true
+        { lake build TauCeti --no-build 2>&1 || true; } | sed -n '/logged failures/,$s/^- //p' > "$RUNNER_TEMP/unbuilt.txt"
+        if [ -s "$RUNNER_TEMP/unbuilt.txt" ]; then
+          echo "::warning::$(wc -l < "$RUNNER_TEMP/unbuilt.txt") modules of Tau Ceti do not build here and are left out"
+        fi
+        df -h / | tail -1

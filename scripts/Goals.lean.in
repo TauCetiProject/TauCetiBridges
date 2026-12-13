@@ -1,0 +1,63 @@
+{{IMPORTS}}
+import TrustAnnotations
+open Lean Elab Command Meta
+
+/-!
+# The goals `bridge_import` can state
+
+`bridge_import` states a goal `∀ args, OLD.c args = c args` for each declaration its cone file marks, and stops at
+the first one that does not typecheck (Mathlib changed the declaration's arguments, or its universe parameters):
+the whole module then fails. This file, a template that `scripts/bump.py` fills in, rebuilds the old versions from
+the cone file with no goal marked, then tries to state each goal as `bridge_import` does
+(`TrustAnnotations.Bridge.goalValue`), all in one run of Lean, and writes the ones that cannot be stated, each with
+its error, to `BRIDGE_OUT`: a JSON list of `[index in BRIDGE_GOALS, error]`. `BRIDGE_GOALS` is a JSON list of
+`{name: [components], kind: defn | thm}`.
+
+Before this file, `scripts/bump.py` elaborated one module per goal, each importing all of Mathlib and rebuilding
+the whole cone: with the 1,000 and more goals of a bump of the whole library that does not end in a day (Follow's
+run of 2026-12-13 was stopped there by its 340-minute limit). LeanTrustBuilders/annotations#1 has `bridge_import`
+leave such goals out by itself; once it lands this file can go.
+-/
+
+def nameOf (j : Json) : Except String Name := do
+  (← j.getArr?).foldlM (init := Name.anonymous) fun n c => match c with
+    | .str s => pure (n.str s)
+    | .num k => pure (n.num k.mantissa.toNat)
+    | _ => throw "bad name component"
+
+/-- States the goal on `new` from its old copy `old`, as `bridge_import` does, and throws what it throws. A
+declaration that is not in this version gets no goal and no error there: nor here. -/
+def stateGoal (old new : Name) (thm : Bool) : MetaM Unit := do
+  let some info := (← getEnv).find? new | return
+  let some oinfo := (← getEnv).find? old | throwError "no old copy of {new}"
+  let us := info.levelParams.map Level.param
+  if oinfo.levelParams.length != us.length then
+    throwError "{new} has {oinfo.levelParams.length} universe parameters in the old version, {us.length} here"
+  if thm then
+    discard <| mkEq (oinfo.type.instantiateLevelParams oinfo.levelParams us) info.type
+  else
+    forallTelescope info.type fun xs _ => do
+      let g ← mkForallFVars xs (← mkEq (mkAppN (.const old us) xs) (mkAppN (.const new us) xs))
+      check g
+
+bridge_import "{{CONE}}"
+
+elab "bridge_goals_check" : command => do
+  let text ← IO.FS.readFile (← IO.getEnv "BRIDGE_GOALS").get!
+  let ns := ((← IO.getEnv "BRIDGE_NAMESPACE").get!).toName
+  let goals : Array (Name × Bool) ← IO.ofExcept (do
+    (← (← Json.parse text).getArr?).mapM fun g => do
+      return (← nameOf (← g.getObjVal? "name"), (← g.getObjValAs? String "kind") == "thm"))
+  let mut bad : Array Json := #[]
+  let mut k := 0
+  for (n, thm) in goals do
+    try
+      liftTermElabM (stateGoal (ns ++ `OLD ++ n) n thm)
+    catch e =>
+      let msg := (((← e.toMessageData.toString).replace "\n" " ").take 200).toString
+      bad := bad.push (Json.arr #[toJson k, toJson msg])
+    k := k + 1
+  IO.FS.writeFile (← IO.getEnv "BRIDGE_OUT").get! (Json.arr bad).compress
+  logInfo m!"{goals.size} goals, {bad.size} cannot be stated"
+
+bridge_goals_check
