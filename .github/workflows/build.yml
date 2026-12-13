@@ -11,6 +11,11 @@ name: Build
 # the push of 2026-12-11 lost its runner 67 minutes into it (`The hosted runner lost communication with the server`:
 # no log of the step survives).
 #
+# A Build that follow.yml starts on its branch follow-<pin12> also lands it (the job `land`): main moves to the
+# branch's commit, a fast-forward that a main moved meanwhile refuses, and the dataset just extracted, which is that
+# commit's, is published. Follow does not wait for the Build: under load the ten jobs of a Build can queue for hours
+# (767 runs were queued in the organisation on 2026-12-13), and a job that waits has six hours.
+#
 # Live since 2026-12-11 (the owner's go-ahead; the site takes carries since TauCetiProject/TauCetiReviewSite#1289).
 # The site's carries workflow reads the latest dataset here every six hours and after each of its own datasets.
 # Telling it at once (the last, commented step) waits for a token that may dispatch there.
@@ -23,6 +28,10 @@ on:
     inputs:
       issues:
         description: File the goals left open as issues `open bridge` (bridge-gen issues)
+        type: boolean
+        default: false
+      land:
+        description: On a branch follow-<pin12> (follow.yml asks for it), move main to this commit once its dataset is extracted, and publish the dataset
         type: boolean
         default: false
 
@@ -142,6 +151,37 @@ jobs:
           path: ${{ runner.temp }}/dataset
           if-no-files-found: error
           retention-days: 3
+
+  # The branch follow.yml made, landed: no Lean runs here. The workflow's token starts no workflow by moving main, so
+  # no second Build: the dataset published is the one extracted above, of the commit main now is.
+  land:
+    needs: dataset
+    if: github.event_name == 'workflow_dispatch' && inputs.land == true && startsWith(github.ref_name, 'follow-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dataset
+          path: dataset
+      - name: Move main to this commit, and publish its dataset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          commit=$(python3 -c "import json; print(json.load(open('dataset/meta.json'))['library']['commit'])")
+          [ "$commit" = "$GITHUB_SHA" ] || { echo "::error::the dataset is of $commit, not of $GITHUB_SHA"; exit 1; }
+          # a fast-forward only: refused (422) when main is no ancestor of this commit any more
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$GITHUB_SHA" -F force=false > /dev/null \
+            || { echo "::error::main has moved since follow.yml made $BRANCH: not landed (the next Follow starts again from the new main)"; exit 1; }
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" > /dev/null || true
+          tar -czf dataset.tar.gz -C dataset .
+          gh release create "dataset-${GITHUB_SHA:0:12}" dataset.tar.gz -R "$GITHUB_REPOSITORY" --latest=false --target "$GITHUB_SHA" \
+            --title "Dataset of $GITHUB_REPOSITORY at ${GITHUB_SHA:0:12}" \
+            --notes "The dataset (S2) of Tau Ceti and its bridges at $GITHUB_REPOSITORY $GITHUB_SHA, with the facet bridge.restored (trust-extract --restored)."
 
   publish:
     needs: dataset

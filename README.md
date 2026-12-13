@@ -169,8 +169,8 @@ scripts/extractor.sh, swap.sh      the site's trust-extract for a toolchain; swa
 tests/                             the scripts without Lean or GitHub
 .github/actions/workspace          the built workspace (Lean, Mathlib and Tau Ceti from their caches, lake build)
 experiment/                        the forward step's module, from the subtree
-.github/workflows/build.yml        build, axioms; extract --restored in 8 parts, a runner each; merge; publish dataset-<commit12>   (pushes to main, pull requests, by hand)
-.github/workflows/follow.yml       the pin follows the site's; at a Mathlib bump, scripts/bump.py; then Build, and landing  (every six hours, by hand)
+.github/workflows/build.yml        build, axioms; extract --restored in 8 parts, a runner each; merge; publish dataset-<commit12>; land Follow's branch   (pushes to main, pull requests, by hand)
+.github/workflows/follow.yml       the pin follows the site's; at a Mathlib bump, scripts/bump.py; the branch and its Build  (every six hours, by hand)
 .github/workflows/check.yml        a contribution only appends @[bridge] / @[bridge_refuted]         (pull requests)
 .github/workflows/merge.yml        merges the bot's pull requests, and contributions that pass       (after Build, by hand; needs the bot)
 ```
@@ -183,11 +183,10 @@ experiment/                        the forward step's module, from the subtree
    its own, moves the pins, and runs scripts/bump.py: roots (upstream declarations whose meaning changed under
    declarations stale underneath), roots blocked by a rewritten structure or class (round by round), the cone of
    the others, goals that cannot be stated dropped, the proof ladder, mathlib-bridges' proofs for goals left open.
-   Its second job commits that to the branch follow-<pin12> with the summary, starts the branch's Build, and lands
-   the branch when the Build passes.
+   Its second job commits that to the branch follow-<pin12> with the summary and starts the branch's Build.
 3. Build checks that the module builds and every bridge rests on `propext`, `Classical.choice` and `Quot.sound` only,
-   extracts the dataset with `--restored`, and on main publishes it (Follow publishes the one its branch's Build
-   extracted when main becomes that commit).
+   extracts the dataset with `--restored`, and on main publishes it. The Build of Follow's branch then lands the
+   branch (main moves to its commit) and publishes that dataset, which is main's.
 4. The site's carrier adds the carries that dataset justifies; the site's evidence check verifies each one against it.
 5. Goals left open become issues `open bridge`. A pull request that only appends a `@[bridge]` theorem for one is
    merged once Check and Build pass, and the next dataset carries what it unblocks.

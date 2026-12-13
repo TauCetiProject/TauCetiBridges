@@ -7,15 +7,15 @@ name: Follow
 # Tau Ceti), it runs scripts/bump.py first: a new module TauCetiBridges/From<old7> of the bridges from the Mathlib
 # pinned here to the new one, replacing the old module.
 #
-# Two jobs, each with a time limit of its own. `bridges` runs Lean (the cone, the goals, the proof ladder) with a
-# read token and hands over the moved pins and the module as an artifact. `land` runs no Lean: it commits them to
-# the branch follow-<pin12>, starts that branch's Build and waits for it, and lands the branch if it passes.
-# With a bridges bot (a GitHub App: secrets BRIDGES_APP_ID and BRIDGES_APP_KEY, variable BRIDGES_BOT) the bot opens a
-# pull request, which merge.yml merges once Build passes. Without one the workflow's token lands the branch (a push
-# made with that token starts no workflow, a dispatch does): by merging its pull request, after which Build is
-# started on main to publish; or, where Actions may not open pull requests (this repository's setting today), by
-# moving main to the branch's commit, which a main that moved meanwhile refuses (the next run starts again from the
-# new main), and by publishing the dataset its Build extracted, which is that commit's: no second Build.
+# Two jobs. `bridges` runs Lean (the cone, the goals, the proof ladder) with a read token and hands over the moved
+# pins and the module as an artifact. `land` runs no Lean: it commits them to the branch follow-<pin12> and starts
+# that branch's Build, and is done. With a bridges bot (a GitHub App: secrets BRIDGES_APP_ID and BRIDGES_APP_KEY,
+# variable BRIDGES_BOT) the bot opens a pull request, which starts Build and which merge.yml merges once Build
+# passes. Without one the Build is started with `land` (a push made with the workflow's token starts no workflow, a
+# dispatch does), and lands the branch itself once the dataset is extracted (build.yml, `land`): main moves to the
+# branch's commit, which a main that moved meanwhile refuses (the next run starts again from the new main), and the
+# dataset that Build extracted, which is that commit's, is published: no second Build, and nothing here waits for
+# the Build, whose ten jobs can queue for hours when the organisation's runners are busy.
 #
 # Until 2026-12-13 it was one job of 340 minutes, which neither of its two runs at a bump finished: the first took
 # the site's pin while its dataset was not published (`release not found`), the second spent its 340 minutes in
@@ -32,7 +32,7 @@ on:
         type: string
         default: ''
       land:
-        description: Land the branch once its Build passes, and publish its dataset (off, the branch and its Build are left for people to look at)
+        description: Have the branch's Build land it and publish its dataset (off, the branch and its Build are left for people to look at)
         type: boolean
         default: true
 
@@ -156,11 +156,10 @@ jobs:
     needs: bridges
     if: needs.bridges.outputs.moved == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 20
     permissions:
-      contents: write
-      pull-requests: write
-      actions: write
+      contents: write   # the branch
+      actions: write    # its Build
     env:
       APP_ID: ${{ secrets.BRIDGES_APP_ID }}
     steps:
@@ -178,7 +177,7 @@ jobs:
         with:
           name: follow
           path: ${{ runner.temp }}/follow
-      - name: Open the pull request, or land the branch
+      - name: The branch, and its Build (or the bot's pull request)
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           BOT: ${{ env.APP_ID != '' && vars.BRIDGES_BOT || 'github-actions[bot]' }}
@@ -200,11 +199,13 @@ jobs:
           [ -f "$summary" ] && body="$body"$'\n\n'"$(python3 scripts/summary.py "$summary")"
           git -c user.name="$BOT" -c user.email="$id+$BOT@users.noreply.github.com" commit -q -m "$title" -m "$body"
           git push -q -f origin "$branch"
-          gh pr create --head "$branch" --title "$title" --body "$body" \
-            || echo "::notice::no pull request opened (Actions may not open them here): the branch lands by a push if its Build passes"
-          [ "$WITH_APP" = true ] && exit 0          # the pull request starts Build, merge.yml merges it
+          if [ "$WITH_APP" = true ]; then           # the bot's pull request starts Build, and merge.yml merges it
+            gh pr create --head "$branch" --title "$title" --body "$body"
+            exit 0
+          fi
+          # No bot: the branch's Build, which lands the branch itself when its dataset is extracted (build.yml, `land`).
           sha=$(git rev-parse HEAD)
-          gh workflow run build.yml --ref "$branch"
+          gh workflow run build.yml --ref "$branch" -f land="$LAND"
           run=
           for _ in $(seq 30); do
             run=$(gh run list -w build.yml -b "$branch" -e workflow_dispatch -L 5 --json databaseId,headSha \
@@ -212,23 +213,4 @@ jobs:
             [ -n "$run" ] && break; sleep 10
           done
           [ -n "$run" ] || { echo "::error::the Build of $branch did not start"; exit 1; }
-          echo "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
-          [ "$LAND" = true ] || { echo "::notice::not landing (asked): $branch and its Build $run are left"; exit 0; }
-          # once a minute: the workflow's token has 1,000 requests an hour
-          gh run watch "$run" --interval 60 --exit-status > /dev/null
-          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
-            gh pr merge "$branch" --squash --match-head-commit "$sha"
-            git push -q origin --delete "$branch" || true
-            gh workflow run build.yml --ref main          # a merge with this token starts no Build
-            exit 0
-          fi
-          git push -q origin "$sha:refs/heads/main"       # a fast-forward: refused if main has moved since the checkout
-          git push -q origin --delete "$branch" || true
-          # main is the commit that Build extracted: its dataset is main's, and is published as build.yml publishes it.
-          gh run download "$run" -n dataset -D "$RUNNER_TEMP/dataset"
-          tar -czf "$RUNNER_TEMP/dataset.tar.gz" -C "$RUNNER_TEMP/dataset" .
-          commit=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['library']['commit'])" "$RUNNER_TEMP/dataset/meta.json")
-          [ "$commit" = "$sha" ] || { echo "::error::the dataset is of $commit, not of $sha"; exit 1; }
-          gh release create "dataset-${sha:0:12}" "$RUNNER_TEMP/dataset.tar.gz" --latest=false --target "$sha" \
-            --title "Dataset of $GITHUB_REPOSITORY at ${sha:0:12}" \
-            --notes "The dataset (S2) of Tau Ceti and its bridges at $GITHUB_REPOSITORY $sha, with the facet bridge.restored (trust-extract --restored)."
+          echo "::notice::$branch ($sha): its Build is $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run$( [ "$LAND" = true ] && echo ', which lands it' || echo ' (not landing: asked)')"
