@@ -108,7 +108,16 @@ reasons, each mended on 2026-12-13:
    It also printed nothing until its end, and Follow waited for the two-and-a-half-hour Build inside the same
    340-minute job. bump.py now says where it is; the ladder (scripts/Ladder.lean.in, bridge-gen's with a time
    limit, results written as they come, and a restart after the goal Lean dies on) is bounded; Follow is two jobs.
-4. Follow would then have built everything twice (its branch, then main again to publish): it now publishes the
+4. **A name of Tau Ceti's that the new Mathlib declares too**
+   ([run](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49173287842), the first Build of the new
+   module): `import Mathlib.Analysis.Calculus.TangentCone.Deriv failed, environment already contains
+   'HasDerivWithinAt.mem_posTangentConeAt' from TauCeti.Analysis.Calculus.TangentCone.Basic`, in all 8 parts. It is
+   the only one of Tau Ceti's 958,567 names (at 51781f9) among the 832,535 constants of Mathlib a7bad5a and what it
+   imports, and the same thing as on 2026-12-08 (Build, run 1). bump.py now compares the names the module's imports
+   bring (scripts/Names.lean) with Tau Ceti's, and on a clash narrows the imports to the modules that declare what
+   the module uses (1,142, which bring 641,455 constants and not that one). Tau Ceti's lemma should go (Mathlib has
+   it now).
+5. Follow would then have built everything twice (its branch, then main again to publish): it now publishes the
    dataset its branch's Build extracted, since main becomes that very commit.
 
 ## Build
@@ -153,6 +162,7 @@ TauCetiBridges/From<old7>.lean     bridge_import of the cone, and the bridges pr
 scripts/bump.py                    bridge-gen's cone and ladder, with the changes Tau Ceti needs (its docstring)
 scripts/Goals.lean.in              the goals bridge_import cannot state, in one run of Lean (bump.py fills it in)
 scripts/Ladder.lean.in             bridge-gen's proof ladder, bounded in time and restartable (bump.py fills it in)
+scripts/Imports.lean, Names.lean    the modules a bridges module uses; the names its imports bring (a clash with Tau Ceti's)
 scripts/pins.py                    the commit Follow pins, and the two site datasets of a bump
 scripts/summary.py                 bump.py's summary in a few lines (the pull request, the commit, the run's page)
 scripts/extractor.sh, swap.sh      the site's trust-extract for a toolchain; swap on the runner's disks

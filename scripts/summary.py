@@ -33,6 +33,8 @@ def render(s: dict, top: int = 15) -> str:
         lines.append(f"- goals: **{len(proved) + len(ported) + len(open_)}** stated; **{len(proved) + len(ported)} proved** "
                      f"({len(proved)} by the ladder, {len(ported)} with mathlib-bridges' proofs), **{len(open_)} open**; "
                      f"{len(dropped)} not stated (arguments changed), {len(absent)} not in the new version")
+        if s.get("imports"):
+            lines.append(f"- imports: the {len(s['imports'])} modules that declare what the module uses, not all of Mathlib")
         if s.get("ladder_stopped"):
             lines.append(f"- the ladder stopped at its time limit: {s['ladder_stopped']} goals were not tried, and are open")
         rungs = Counter(proved.values())

@@ -32,7 +32,13 @@ and 7 on the whole library's bump of 2026-12-12 (README, "The first bump"):
    2026-12-11 none of Tau Ceti's 935,481 declarations at 53445a2 shared a name with Mathlib 9a422c5 or what it
    imports). With the flag, once the module builds, its imports become the modules that declare what its declarations
    use (scripts/Imports.lean): 57 for From048fffa. If the module does not build with them, it keeps `import Mathlib`,
-   with a warning. Without the flag the module keeps `import Mathlib`.
+   with a warning. Without the flag the module keeps `import Mathlib` unless a name does clash: the names its
+   imports bring (scripts/Names.lean) are compared with those Tau Ceti declares (the new dataset), and when one is
+   in both the imports are narrowed and compared again. That happened at the first bump
+   (`HasDerivWithinAt.mem_posTangentConeAt`, which Mathlib a7bad5a declares in
+   `Mathlib.Analysis.Calculus.TangentCone.Deriv` and Tau Ceti in `TauCeti.Analysis.Calculus.TangentCone.Basic`: every
+   part of the extraction failed with `environment already contains`); the module's 1,142 modules do not bring it.
+   A clash left after narrowing stops the run: Tau Ceti has to rename.
 6. **The cone file in chunks.** `trust-extract bridge-export` (0.18.3) is quadratic in the cone's expression nodes;
    the cone is exported 150 constants at a time and the files merged (`export_cone`): the same file.
 7. **A ladder that ends.** scripts/Ladder.lean.in is bridge-gen's ladder with a time limit (`--ladder-minutes`,
@@ -381,6 +387,25 @@ def used_modules(ws: Path, module: str, out: Path) -> list[str] | None:
     return json.loads(out.read_text())
 
 
+def clashes(ws: Path, module: str, project: set[str], out: Path) -> dict[str, str] | None:
+    """The names ``module`` brings (the constants of every module it imports: scripts/Names.lean) that the library
+    declares too, each with the module that brings it; None when that could not be found out. Lean refuses two
+    declarations of one name, and the extraction imports ``module`` next to the whole library."""
+    script = Path(__file__).resolve().parent / "Names.lean"
+    r = subprocess.run(["lake", "env", "lean", "--run", str(script), module, str(out)], cwd=ws, capture_output=True, text=True)
+    if r.returncode:
+        print(r.stdout[-2000:], r.stderr[-2000:], file=sys.stderr)
+        return None
+    found = {}
+    with out.open(encoding="utf-8") as f:
+        for line in f:
+            name, _, where = line.rstrip("\n").partition("\t")
+            if name in project:
+                found[name] = where
+    out.unlink()
+    return found
+
+
 def build(ws: Path, module: str) -> bool:
     r = subprocess.run(["lake", "build", module], cwd=ws, capture_output=True, text=True)
     if r.returncode:
@@ -477,7 +502,10 @@ def main(argv: list[str] | None = None) -> int:
             Path(a.summary).write_text(json.dumps(summary, indent=1) + "\n")
         return code
 
-    rs = roots(Dataset.load(a.old_dataset), Dataset.load(a.new_dataset))
+    new_dataset = Dataset.load(a.new_dataset)
+    project = {d.name for d in new_dataset.decls if d.is_project}
+    rs = roots(Dataset.load(a.old_dataset), new_dataset)
+    del new_dataset
     summary["roots"] = rs
     log(f"{len(rs)} roots")
     if not rs:
@@ -528,16 +556,34 @@ def main(argv: list[str] | None = None) -> int:
     if not build(ws, module):
         return done(1)
     log(f"{module} builds with its {len(proved)} bridges")
-    narrow = used_modules(ws, module, work / "imports.json") if a.narrow_imports else None
+    # The module is imported next to the whole of Tau Ceti: no name of Tau Ceti's may come with its imports. When
+    # one does (Mathlib declares it in a module Tau Ceti does not import), or when asked, the imports are narrowed
+    # to the modules that declare what the module uses.
+    clash = clashes(ws, module, project, work / "names.txt")
+    if clash is None:
+        print("::warning::the names the module's imports bring could not be listed: not compared with Tau Ceti's", flush=True)
+    if clash:
+        log(f"{len(clash)} names of Tau Ceti's come with {', '.join(imports)}: " +
+            ", ".join(f"{n} ({m})" for n, m in sorted(clash.items())[:10]) + "; the imports are narrowed")
+    narrow = used_modules(ws, module, work / "imports.json") if a.narrow_imports or clash else None
     if narrow:
         M.write(lean_file, narrow, cone_rel, proved)
         if build(ws, module):
             summary["imports"] = narrow
+            log(f"{module} builds with the {len(narrow)} modules that declare what it uses")
+            if clash:
+                clash = clashes(ws, module, project, work / "names.txt")
         else:
-            print("::warning::the module does not build with the modules it uses alone: it keeps " + ", ".join(imports))
+            print("::warning::the module does not build with the modules it uses alone: it keeps " + ", ".join(imports), flush=True)
             M.write(lean_file, imports, cone_rel, proved)
             if not build(ws, module):
                 return done(1)
+    summary["clashes"] = clash or {}
+    if clash:
+        print("::error::Tau Ceti declares names that the bridges module's imports declare too, so the two cannot be "
+              "imported together and no dataset can be extracted: " + ", ".join(f"{n} ({m})" for n, m in sorted(clash.items())[:20])
+              + ". Tau Ceti has to rename or remove them.", flush=True)
+        return done(1)
     by_ladder = {x["of"]: next(t["rung"] for t in x["attempts"] if t["error"] is None) for x in results if x["theorem"]}
     stated = {x["of"] for x in results}
     crashed = sorted(x["of"] for x in results if x.get("crashed"))
