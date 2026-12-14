@@ -4,14 +4,14 @@ Bridges between the old and the new versions of the Mathlib definitions that Tau
 the dataset by which the [Tau Ceti review site](https://github.com/TauCetiProject/TauCetiReviewSite) is to carry
 reviews across a bump.
 
-**Status (2026-12-11): live.** The review site takes carries (TauCetiReviewSite#1289): its carries workflow reads the
-latest dataset published here every six hours and after each of its own datasets, and writes as the GitHub App
-`tauceti-carrier`. Here, Follow runs every six hours, Build runs on every push to main and publishes, and Merge runs
-after each Build. Two things are not set up, and are the owner's to create (Secrets and variables, below): the token
-that lets Build tell the site at once, and the bridges bot. Without the bot, Follow lands its own branch once its
-Build passes, and people merge contributed bridges. The module `From048fffa` carries nothing (below); the first
-module that can is the one Follow makes at Tau Ceti's Mathlib bump of 2026-12-12 (9a422c5 → a7bad5a), which its
-first two runs did not make ("The first bump", below).
+**Status (2026-12-14): live, and carrying.** The review site takes carries (TauCetiReviewSite#1289): its carries
+workflow reads the latest dataset published here every six hours and after each of its own datasets, and writes as
+the GitHub App `tauceti-carrier`. Here, Follow runs every six hours, Build runs on every push to main and publishes,
+and Merge runs after each Build. Two things are not set up, and are the owner's to create (Secrets and variables,
+below): the token that lets Build tell the site at once, and the bridges bot. Without the bot, the Build of Follow's
+branch lands it, and people merge contributed bridges. The module is `From9a422c5`, the bridges of Tau Ceti's Mathlib
+bump of 2026-12-12 (9a422c5 → a7bad5a): 1,084 bridges, by which the site's carrier carried 1,772 records on
+2026-12-14 ("The first bump", below).
 
 ## What it does
 
@@ -50,16 +50,19 @@ with bridge-gen 0.2.3, TrustAnnotations c332694/a43659d, trust-extract 0.16.0 (L
 - Cost on the subtree: roots, cone, goal checks and ladder in about 3 minutes; the extraction with `--restored` 61 s
   against 47 s without (+30%), peak memory +6%.
 
-The module in `TauCetiBridges/` now, `From048fffa`, is that backward step's: bridges from Mathlib 048fffa into the
-pinned 9a422c5, for the subtree's roots. It carries nothing (the reviews it would serve are keyed by the old hash rule,
-and rest on `Distrib`); it is here so that Build runs end to end at the pin. Its cone has 118 constants; of 41 goals,
-19 cannot be stated and were dropped, 13 were proved by the ladder, 6 by proofs taken from mathlib-bridges (below),
-and 3 are open (`List.utf8Encode`, `Nat.multichoose`, `Nat.multichoose._unary`). The forward step's module, computed
-on the subtree, is in `experiment/`. The first module for the whole library is made by follow.yml at the next bump.
+The module in `TauCetiBridges/` until the first bump (2026-12-14), `From048fffa`, was that backward step's: bridges
+from Mathlib 048fffa into 9a422c5, for the subtree's roots. It carried nothing (the reviews it would serve are keyed
+by the old hash rule, and rest on `Distrib`); it was there so that Build ran end to end at the pin. Its cone had 118 constants; of 41 goals,
+19 could not be stated and were dropped, 13 were proved by the ladder, 6 by proofs taken from mathlib-bridges (below),
+and 3 were open (`List.utf8Encode`, `Nat.multichoose`, `Nat.multichoose._unary`). The forward step's module, computed
+on the subtree, is in `experiment/`. The first module for the whole library is `From9a422c5` ("The first bump").
 
 ## Verified and not
 
 Verified:
+- At the first bump, on GitHub (2026-12-13 and 14, "The first bump"): scripts/bump.py as one run in Follow's first
+  job; the Build in parts of the module it made, on the whole library; the dataset, as the site's carrier read it;
+  1,772 carries written to the site's store by the carrier App and passed by the site's Evidence check.
 - `TauCetiBridges.From048fffa` builds at Mathlib 9a422c5 (Lean 4.37.0-rc1), with `import Mathlib` and with the 57
   modules that declare what it uses (below), locally on 2026-12-08; on GitHub it built with `import Mathlib`, and
   `bridge-gen axioms` found all 19 of its bridges on Lean's standard axioms (Build run 1, below).
@@ -68,11 +71,8 @@ Verified:
   forward step where evidence-core's `bridges.roots` gives 14 (a superset of them).
 
 Not verified:
-- A carry written from this repository's dataset into the site's store (none will be, until the site is ready).
-- Anything on the whole library but the Build of this module and the dataset it publishes (run 2 below).
-- `scripts/bump.py` as one run, and follow.yml, on GitHub: on 2026-12-13 every step of bump.py was run on the whole
-  library's bump on a workstation against prebuilt Mathlibs (the numbers of "The first bump"), not yet as one run
-  on a runner.
+- Landing by the Build of Follow's branch (build.yml, `land`), and a Follow run that only moves the pin: written
+  after the first bump was landed by hand, and not run yet.
 - The module in `experiment/` with `import Mathlib`: it was compiled with the 838 Mathlib modules the subtree imports.
 
 ## The first bump (2026-12-12, Mathlib 9a422c5 → a7bad5a, Lean 4.37.0-rc1 → -rc2)
@@ -117,8 +117,39 @@ reasons, each mended on 2026-12-13:
    bring (scripts/Names.lean) with Tau Ceti's, and on a clash narrows the imports to the modules that declare what
    the module uses (1,142, which bring 641,455 constants and not that one). Tau Ceti's lemma should go (Mathlib has
    it now).
-5. Follow would then have built everything twice (its branch, then main again to publish): it now publishes the
-   dataset its branch's Build extracted, since main becomes that very commit.
+5. Follow would then have built everything twice (its branch, then main again to publish), waiting for the first
+   Build inside a job of six hours while the organisation's runners were busy (767 runs queued on 2026-12-13; a
+   Build of ten jobs took 1 h 54 min instead of one hour). The Build of Follow's branch now lands the branch
+   itself and publishes the dataset it extracted, since main becomes that very commit, and Follow does not wait.
+
+### What it gave
+
+- **The module** ([Follow, run 49177554734](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49177554734),
+  its `bridges` job, 33 minutes, bump.py 27 of them): 5,615 roots; **4,630 blocked** by a rewritten structure, class
+  or inductive type (`ConditionallyCompleteLattice` 4,017, `ConditionallyCompleteLinearOrder` 1,694,
+  `ConditionallyCompleteLinearOrderBot` 1,567, `ContinuousAdd` 1,557, `IsTopologicalAddGroup` 1,229,
+  `IsUniformAddGroup` 819, `MeasureTheory.OuterMeasure` 586, `MeasureTheory.Measure` 584, …; a root can be under
+  several); 985 kept. Their cone: 4,569 constants in 13 rounds, 1,259 goals: 32 cannot be stated, 5 are not in the
+  new version, **1,222 stated, 1,084 proved** (1,080 by `rfl`, 2 by `rfl` at reducible and instances transparency,
+  1 by rewriting with lower bridges, 1 by splitting the structure), **138 open** (`Real.sqrt`, `Circle` and what is
+  built on them, among others). Imports narrowed to 1,142 modules.
+- **The dataset** ([Build, run 49183091932](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49183091932),
+  of Follow's branch, 1 h 54 min with its jobs waiting for runners; parts 15 to 38 minutes with 13.2 GB resident at
+  most, the merge 18 minutes with 14.2 GB resident and 11.8 GB of swap):
+  [dataset-fdda72b2c6bb](https://github.com/TauCetiProject/TauCetiBridges/releases/tag/dataset-fdda72b2c6bb), 962,804
+  project nodes at Tau Ceti 51781f9, 1,084 bridges on Lean's standard axioms, 454,592 rows of `bridge.restored`.
+  **97,529 declarations get back the hash they had on the old Mathlib** (92,360 through definitional bridges, 5,169
+  through proved equalities), of the 600,000 or so that went stale underneath; for 347,574 the restored hash is neither the
+  old nor the new one (something unbridged changed beneath them too).
+- **The carries** ([the site's run 49197091790](https://github.com/TauCetiProject/TauCetiReviewSite/actions/runs/49197091790),
+  2026-12-14 02:15, by hand; the first push by `tauceti-carrier[bot]`, TauCetiReviewSite 1a2aeec, which the site's
+  Evidence check passed): **1,772 carries on 1,198 declarations**: 1,287 AI approvals and 1 problem report (1,225
+  definitional, 63 by equality), 420 tests, 64 namings. Of the 8,071 AI reviews that went stale at the bump, 1,288
+  (16%) are current again. Of the other 6,783, 6,614 rest on `ConditionallyCompleteLattice` (674 on nothing else
+  rewritten), which Mathlib re-bundled: no bridge can state a class equal to its old version.
+- Landing was by hand this once: Follow ran from the pull request's branch (#4) with `land` off, and when that
+  branch's Build and the pull request's had passed, main was moved to Follow's commit and the dataset of that Build
+  published, as the workflow does.
 
 ## Build
 
@@ -232,7 +263,7 @@ Once they land, scripts/bump.py can call bridge-gen and evidence-core for those 
 
 ## Credits
 
-Six bridges in `TauCetiBridges/From048fffa.lean` (`WellFounded.fixF`, `WellFounded.fix`, `Nat.instInfSet`,
+Six bridges in the first module, `TauCetiBridges/From048fffa.lean` (in this repository's history; `WellFounded.fixF`, `WellFounded.fix`, `Nat.instInfSet`,
 `Nat.instSupSet`, `Nat.instConditionallyCompleteLinearOrderBot`, `instCompleteLinearOrderENat`) are the proofs of
 [LeanTrustBuilders/mathlib-bridges](https://github.com/LeanTrustBuilders/mathlib-bridges) (#14) for the same goals from
 Mathlib fc4f59e, with the namespace renamed; that repository has no licence file. The cone files are generated from
