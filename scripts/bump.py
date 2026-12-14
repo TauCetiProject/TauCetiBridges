@@ -172,6 +172,36 @@ def settle(old_side, new_side, rs: list[str], work: Path, max_rounds: int = 60):
     return c, kept, blocked
 
 
+def constructor_first(cone: dict) -> dict[str, list[str]]:
+    """The structures of a cone file whose constructor mentions other constants of the cone that their type does
+    not, each with those constants. TrustAnnotations' `bridge_import` (7f074e7) adds an old copy once the cone
+    constants its type and value mention are added, and adds a structure with its constructor at once: when the
+    constructor mentions a cone constant the type does not (`AddSubgroup.FiniteIndex`, say, whose field is about
+    `AddSubgroup.index`), the structure can come first, and the kernel refuses its constructor (`unknown constant
+    ….OLD.AddSubgroup.index`: Follow's run on the bump of 2026-12-12 with structure bridges, 2026-12-14). Until
+    bridge_import orders a structure by its constructor too, such structures are left out of the cone."""
+    names = {".".join(map(str, c["name"])) for c in cone["consts"]}
+    mentions: list[frozenset] = []
+    kids = {"app": (1, 2), "lam": (3, 4), "pi": (3, 4), "let": (2, 3, 4), "alias": (1,), "proj": (3,)}
+    for e in cone["exprs"]:
+        here = set()
+        if e[0] in ("const", "proj"):
+            here.add(".".join(map(str, e[1])))
+        for k in kids.get(e[0], ()):
+            here |= mentions[e[k]]
+        mentions.append(frozenset(here))
+    out = {}
+    for c in cone["consts"]:
+        if "ctor" not in c:
+            continue
+        name, ctor = ".".join(map(str, c["name"])), ".".join(map(str, c["ctor"]["name"]))
+        own = {name, ctor, name + ".rec"}
+        needs = sorted((mentions[c["ctor"]["type"]] - mentions[c["type"]] - own) & names)
+        if needs:
+            out[name] = needs
+    return out
+
+
 #: A goal bridge_import leaves out, with its warning: `no goal for <name>: <why>` (TrustAnnotations' main).
 LEFT_OUT = re.compile(r"no goal for (\S+): (its old and new versions have different types|its old and new versions do not "
                       r"have the same data|it is not in this version)")
@@ -372,6 +402,15 @@ def main(argv: list[str] | None = None) -> int:
     log(f"the cone: {len(c.names)} constants ({len(c.theorems)} theorems, with their proofs), {len(goals)} goals; writing it")
     (work / "export").mkdir(parents=True, exist_ok=True)
     C.export(old, c, goals, module, "mathlib", a.old_rev, cone_file, work / "export")
+    first = constructor_first(json.loads(cone_file.read_text()))
+    summary["constructor_first"] = first
+    if first:
+        log(f"{len(first)} structures whose constructor mentions other constants of the cone are left out (bridge_import "
+            "would add them first): " + ", ".join(sorted(first)[:10]))
+        c, kept, more = C.restrict(c, [r for r in kept if r not in first])
+        summary["blocked"] = blocked = {**blocked, **more}
+        goals = C.goals_of(c, kept)
+        C.export(old, c, goals, module, "mathlib", a.old_rev, cone_file, work / "export")
     log(f"{cone_rel}: {cone_file.stat().st_size / 1e6:.1f} MB")
     replace_modules(ws, a.modules, short)
     lean_file = ws / f"{a.modules}/From{short}.lean"

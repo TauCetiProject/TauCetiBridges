@@ -207,7 +207,6 @@ TauCetiBridges.lean                imports the current module
 TauCetiBridges/From<old7>.json     the cone: the old Mathlib's kernel terms, written by trust-extract bridge-export
 TauCetiBridges/From<old7>.lean     bridge_import of the cone, and the bridges proved
 scripts/bump.py                    bridge-gen's cone and ladder, with the changes Tau Ceti needs (its docstring)
-scripts/Goals.lean.in              the goals bridge_import cannot state, in one run of Lean (bump.py fills it in)
 scripts/Ladder.lean.in             bridge-gen's proof ladder, bounded in time and restartable (bump.py fills it in)
 scripts/Imports.lean, Names.lean    the modules a bridges module uses; the names its imports bring (a clash with Tau Ceti's)
 scripts/pins.py                    the commit Follow pins, and the two site datasets of a bump
@@ -244,30 +243,36 @@ experiment/                        the forward step's module, from the subtree
 
 ## What it cannot do
 
-- **A rewritten structure, class or inductive type** cannot be bridged: `bridge_import` rebuilds definitions and
-  theorems only. Everything above it stays stale underneath. This is most of the volume (above).
+- **A rewritten structure or class whose data or axioms changed**, or an inductive type: a structure that is a root
+  and has the same data fields in both versions gets a structure goal (same data, equivalent `Prop` fields; carries
+  `up-to`, "Structure bridges" below), but one whose data changed gets no goal, and one whose axioms changed an
+  unprovable one (`ConditionallyCompleteLattice` at the bump of 2026-12-12: mathlib4#35674 gave it `sSup ∅ = ⊥`
+  where there is a bottom). Everything above it stays stale underneath. So does a declaration that pattern-matches
+  on a re-bundled structure (its matcher's type holds the `Prop` field's type), and a definition that was rewritten
+  itself and rests on a re-bundled structure (it cannot be rebuilt through it).
 - **Changed arguments**: the goal `∀ args, OLD.c args = c args` does not typecheck; it is dropped and reported.
 - **A deleted declaration** has nothing to bridge to. A renamed one with the same meaning needs no bridge (names are
   not hashed); one renamed *and* rewritten is not carried.
 - **Reviews older than the bump's old Mathlib**: a carry restores the old Mathlib's hashes only, so a review is
   carried bump by bump, from the version before each.
 
-## Proposed upstream
+## Upstream
 
-`scripts/bump.py` works around these things in the LeanTrustBuilders tools, the first three proposed there (drafts,
-2026-12-08; none merged on 2026-12-13):
-- LeanTrustBuilders/bridge-gen#1: leave out after round 1 the roots that a changed structure blocks (the cone that did
-  not settle in 12 rounds). At the size of the whole library it has to be after *every* round (`settle`): not
-  proposed yet;
-- LeanTrustBuilders/annotations#1: `bridge_import` leaves out, with a warning, a goal whose old and new versions have
-  different types (the 19 goals that failed the module). Until it lands scripts/Goals.lean.in finds them;
-- LeanTrustBuilders/evidence-core#1: `bridges.roots(…, changed="meaning")` (14 roots against 287 on the forward step);
-- not proposed yet: `trust-extract bridge-export` in linear time (`TrustExtractor.Bridge.encExpr` and `encLevel`
-  read `s.exprs.size` after `s.exprs.push`, so the array is shared and copied at every node), and bridge-gen's
-  ladder with a time limit and its results written as they come (scripts/Ladder.lean.in);
-- and LeanTrustBuilders/bridge-gen#2 asks whether a bridge for a re-bundled class (`Distrib`) can be made sound.
-
-Once they land, scripts/bump.py can call bridge-gen and evidence-core for those steps instead.
+What `scripts/bump.py` worked around in the LeanTrustBuilders tools was merged on 2026-12-14, and is called there now:
+- bridge-gen#1 and #3 (blocked roots left out after every round): **bridge-gen 0.5.0** (`cone.compute`; #1 alone is
+  in 0.3.0). bridge-gen#4 (a ladder with time limits that keeps what it proved) is in 0.5.0 too, but
+  scripts/Ladder.lean.in stays: it also restarts after a goal Lean dies on, and rewrites a goal only with the bridges
+  its declaration mentions (with a thousand goals, `try rw` with every bridge proved so far is a thousand a rung).
+- annotations#1 (`bridge_import` leaves out a goal that cannot be stated, with a warning): **TrustAnnotations main**
+  (7f074e7, Lean 4.37.0-rc2; for 4.37.0-rc1 the branch lean-v4.37.0-rc1, 6173c94). No tag holds it: the
+  annotations' tags are one per toolchain, and `v4.37.0-rc2` is a43659d (2026-12-03). scripts/Goals.lean.in went.
+- extractor#5 (`bridge-export` in linear time): **trust-extract 0.20.1** (both toolchains). The chunked export went;
+  its merge did not know the constructors 0.20 exports for structures.
+- evidence-core#1 (`roots(changed="meaning")`) was closed for evidence-core 0.21.0's upstream closure, which needs
+  both datasets extracted with `--upstream-closure meaning` (or `term`); the site's are not, so bump.py keeps its
+  own `roots`.
+- bridge-gen#2 (a bridge for a re-bundled class) became **structure bridges** (bridge-gen 0.4.0, TrustAnnotations
+  main, trust-extract 0.20.0, evidence-core 0.22.0): below.
 
 ## Secrets and variables (none set yet: the owner's to create)
 

@@ -145,6 +145,26 @@ class BlockedTests(Tmp):
         self.assertEqual((cone.names, cone.theorems, cone.rounds), (["B", "B.lemma"], ["B.lemma"], 2))
 
 
+class ConstructorFirstTests(unittest.TestCase):
+    def test_a_structure_whose_constructor_needs_another_cone_constant_is_found(self):
+        # FiniteIndex (H : Sub) : Prop with a field about `index H`: its type mentions Sub only, its constructor `index`
+        # too, which the cone rebuilds. Doubler's constructor mentions only what its type does.
+        cone = {"namespace": "N", "exprs": [
+            ["const", ["Sub"], []],                       # 0
+            ["const", ["Sub", "index"], []],              # 1
+            ["pi", ["H"], 0, ["const", ["Prop"]], 0],     # 2: placeholders; only the tags and child positions matter
+            ["app", 1, 0],                                # 3: index Sub
+            ["pi", ["H"], 0, 0, 3],                       # 4: ctor type mentions Sub and Sub.index
+            ["const", ["Doubler"], []],                   # 5
+            ["pi", ["x"], 0, 5, 5],                       # 6
+        ], "consts": [
+            {"name": ["Sub", "index"], "kind": "defn", "type": 0, "value": 0},
+            {"name": ["FiniteIndex"], "kind": "induct", "type": 0, "ctor": {"name": ["FiniteIndex", "mk"], "type": 4}},
+            {"name": ["Doubler"], "kind": "induct", "type": 5, "ctor": {"name": ["Doubler", "mk"], "type": 6}}]}
+        cone["exprs"][2] = ["sort", 0]
+        self.assertEqual(bump.constructor_first(cone), {"FiniteIndex": ["Sub.index"]})
+
+
 class LeftOutTests(unittest.TestCase):
     def test_the_goals_bridge_import_left_out_are_read_from_the_build(self):
         log = ("⚠ [3/4] Built TauCetiBridges.From9a422c5\n"
