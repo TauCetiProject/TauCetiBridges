@@ -71,6 +71,8 @@ Verified:
   forward step where evidence-core's `bridges.roots` gives 14 (a superset of them).
 
 Not verified:
+- scripts/guard.sh's limit on a run that would otherwise lose its runner (it cannot be made to happen), and
+  retry.yml (it runs from main only).
 - Landing by the Build of Follow's branch (build.yml, `land`), and a Follow run that only moves the pin: written
   after the first bump was landed by hand, and not run yet.
 - The module in `experiment/` with `import Mathlib`: it was compiled with the 838 Mathlib modules the subtree imports.
@@ -85,7 +87,12 @@ reasons, each mended on 2026-12-13:
    log did not survive. One part of the extraction alone has 12.8 GB resident on a runner of 15 GB, and the one
    process kept every part's result until the end. The extraction now runs each part on a runner of its own
    (`trust-extract --only-part`) and merges them on one more (`--merge-parts`): the same dataset, in about an hour
-   instead of two to two and a half.
+   instead of two to two and a half. That alone did not end it: on 2026-12-14 the largest part lost its runner
+   again, on a runner of its own ([run](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49199360432),
+   the Build of #5; the same part passed in four other Builds). Each part and the merge now run under
+   scripts/guard.sh, in a cgroup whose `memory.high` is 4 GB below the runner's memory, so that it is the
+   extraction that is slowed and swapped, not the runner's agent; and retry.yml runs the jobs that lost their
+   runner again, twice at most.
 2. **Follow took the site's pin before its dataset existed**
    ([run](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/48989382265), 2026-12-12 15:06):
    `release not found` for `dataset-c7c4564a2d2b`, which the site published at 19:44. The site moves its pin, then
@@ -197,11 +204,13 @@ scripts/Imports.lean, Names.lean    the modules a bridges module uses; the names
 scripts/pins.py                    the commit Follow pins, and the two site datasets of a bump
 scripts/summary.py                 bump.py's summary in a few lines (the pull request, the commit, the run's page)
 scripts/extractor.sh, swap.sh      the site's trust-extract for a toolchain; swap on the runner's disks
+scripts/guard.sh                   a command with its memory kept below the runner's (the extraction)
 tests/                             the scripts without Lean or GitHub
 .github/actions/workspace          the built workspace (Lean, Mathlib and Tau Ceti from their caches, lake build)
 experiment/                        the forward step's module, from the subtree
 .github/workflows/build.yml        build, axioms; extract --restored in 8 parts, a runner each; merge; publish dataset-<commit12>; land Follow's branch   (pushes to main, pull requests, by hand)
 .github/workflows/follow.yml       the pin follows the site's; at a Mathlib bump, scripts/bump.py; the branch and its Build  (every six hours, by hand)
+.github/workflows/retry.yml        runs again the jobs of a Build that lost their runner                (after a failed Build)
 .github/workflows/check.yml        a contribution only appends @[bridge] / @[bridge_refuted]         (pull requests)
 .github/workflows/merge.yml        merges the bot's pull requests, and contributions that pass       (after Build, by hand; needs the bot)
 ```

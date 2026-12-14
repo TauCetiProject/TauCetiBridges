@@ -9,7 +9,9 @@ name: Build
 # (--merge-parts): the dataset one run with --parts writes, byte for byte. In one job the extraction took two to two
 # and a half hours with 14 GB of the runner's 15 GB of memory and 15 GB of swap in use at the end, and the Build of
 # the push of 2026-12-11 lost its runner 67 minutes into it (`The hosted runner lost communication with the server`:
-# no log of the step survives).
+# no log of the step survives). A part on a runner of its own can still do that (the largest has 13 GB resident;
+# part 4 of the Build of #5, 2026-12-14): each part and the merge run under scripts/guard.sh, which keeps their
+# memory 4 GB below the runner's, and retry.yml runs again, twice at most, the jobs that lost their runner.
 #
 # A Build that follow.yml starts on its branch follow-<pin12> also lands it (the job `land`): main moves to the
 # branch's commit, a fast-forward that a main moved meanwhile refuses, and the dataset just extracted, which is that
@@ -92,9 +94,13 @@ jobs:
           set -euo pipefail
           bin=$(scripts/extractor.sh "$(cat lean-toolchain)" "$RUNNER_TEMP/x")
           # shellcheck disable=SC2086
-          /usr/bin/time -v -o "$RUNNER_TEMP/extract.time" lake env "$bin" extract $EXTRACT \
+          ( while sleep 300; do echo "memory $(date -u +%H:%M): $(free -m | awk 'NR==2{printf "used %d MB, available %d MB", $3, $7} NR==3{printf ", swap used %d MB", $3}')"; done ) &
+          watch=$!
+          # under scripts/guard.sh: the part may not take the memory the runner's own agent needs
+          /usr/bin/time -v -o "$RUNNER_TEMP/extract.time" scripts/guard.sh -- lake env "$bin" extract $EXTRACT \
             --repo "$GITHUB_REPOSITORY" --skip-modules-file "$RUNNER_TEMP/unbuilt.txt" \
             --only-part "$PART" --parts-out "$RUNNER_TEMP/parts"
+          kill $watch 2>/dev/null || true
           grep -E "Maximum resident set size|Elapsed \(wall clock\)" "$RUNNER_TEMP/extract.time" || true
           ls -la "$RUNNER_TEMP/parts"
       - uses: actions/upload-artifact@v4
@@ -130,7 +136,7 @@ jobs:
           ( while sleep 300; do echo "memory $(date -u +%H:%M): $(free -m | awk 'NR==2{printf "used %d MB, available %d MB", $3, $7} NR==3{printf ", swap used %d MB", $3}')"; done ) &
           watch=$!
           # shellcheck disable=SC2086
-          /usr/bin/time -v -o "$RUNNER_TEMP/extract.time" lake env "$bin" extract $EXTRACT \
+          /usr/bin/time -v -o "$RUNNER_TEMP/extract.time" scripts/guard.sh -- lake env "$bin" extract $EXTRACT \
             --repo "$GITHUB_REPOSITORY" --skip-modules-file "$RUNNER_TEMP/unbuilt.txt" \
             --merge-parts "$RUNNER_TEMP/parts" --out "$RUNNER_TEMP/dataset"
           kill $watch 2>/dev/null || true
