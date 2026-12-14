@@ -172,14 +172,14 @@ def settle(old_side, new_side, rs: list[str], work: Path, max_rounds: int = 60):
     return c, kept, blocked
 
 
-def constructor_first(cone: dict) -> dict[str, list[str]]:
-    """The structures of a cone file whose constructor mentions other constants of the cone that their type does
-    not, each with those constants. TrustAnnotations' `bridge_import` (7f074e7) adds an old copy once the cone
-    constants its type and value mention are added, and adds a structure with its constructor at once: when the
-    constructor mentions a cone constant the type does not (`AddSubgroup.FiniteIndex`, say, whose field is about
-    `AddSubgroup.index`), the structure can come first, and the kernel refuses its constructor (`unknown constant
-    ….OLD.AddSubgroup.index`: Follow's run on the bump of 2026-12-12 with structure bridges, 2026-12-14). Until
-    bridge_import orders a structure by its constructor too, such structures are left out of the cone."""
+def order_by_constructor(cone: dict) -> list[str]:
+    """Gives each structure of a cone file, as its `value`, its constructor's type, and returns the structures whose
+    constructor mentions cone constants their type does not. TrustAnnotations' `bridge_import` (7f074e7) adds an old
+    copy once the cone constants its type and value mention are added, and adds a structure with its constructor at
+    once: one whose constructor mentions a cone constant its type does not (`AddSubgroup.FiniteIndex`, whose field is
+    about `AddSubgroup.index`) could come first, and the kernel refused its constructor (`unknown constant
+    ….OLD.AddSubgroup.index`, Follow's run of 2026-12-14 on the bump of 2026-12-12, 33 structures). It rebuilds an
+    inductive type from its type and constructor and reads no value for it, so the value only orders it."""
     names = {".".join(map(str, c["name"])) for c in cone["consts"]}
     mentions: list[frozenset] = []
     kids = {"app": (1, 2), "lam": (3, 4), "pi": (3, 4), "let": (2, 3, 4), "alias": (1,), "proj": (3,)}
@@ -190,16 +190,15 @@ def constructor_first(cone: dict) -> dict[str, list[str]]:
         for k in kids.get(e[0], ()):
             here |= mentions[e[k]]
         mentions.append(frozenset(here))
-    out = {}
+    out = []
     for c in cone["consts"]:
-        if "ctor" not in c:
+        if c.get("kind") != "induct" or "ctor" not in c:
             continue
         name, ctor = ".".join(map(str, c["name"])), ".".join(map(str, c["ctor"]["name"]))
-        own = {name, ctor, name + ".rec"}
-        needs = sorted((mentions[c["ctor"]["type"]] - mentions[c["type"]] - own) & names)
-        if needs:
-            out[name] = needs
-    return out
+        if (mentions[c["ctor"]["type"]] - mentions[c["type"]] - {name, ctor, name + ".rec"}) & names:
+            out.append(name)
+        c["value"] = c["ctor"]["type"]
+    return sorted(out)
 
 
 #: A goal bridge_import leaves out, with its warning: `no goal for <name>: <why>` (TrustAnnotations' main).
@@ -402,16 +401,11 @@ def main(argv: list[str] | None = None) -> int:
     log(f"the cone: {len(c.names)} constants ({len(c.theorems)} theorems, with their proofs), {len(goals)} goals; writing it")
     (work / "export").mkdir(parents=True, exist_ok=True)
     C.export(old, c, goals, module, "mathlib", a.old_rev, cone_file, work / "export")
-    first = constructor_first(json.loads(cone_file.read_text()))
-    summary["constructor_first"] = first
-    if first:
-        log(f"{len(first)} structures whose constructor mentions other constants of the cone are left out (bridge_import "
-            "would add them first): " + ", ".join(sorted(first)[:10]))
-        c, kept, more = C.restrict(c, [r for r in kept if r not in first])
-        summary["blocked"] = blocked = {**blocked, **more}
-        goals = C.goals_of(c, kept)
-        C.export(old, c, goals, module, "mathlib", a.old_rev, cone_file, work / "export")
-    log(f"{cone_rel}: {cone_file.stat().st_size / 1e6:.1f} MB")
+    cone = json.loads(cone_file.read_text())
+    summary["ordered_by_constructor"] = order_by_constructor(cone)
+    cone_file.write_text(json.dumps(cone, separators=(",", ":")))
+    log(f"{cone_rel}: {cone_file.stat().st_size / 1e6:.1f} MB; {len(summary['ordered_by_constructor'])} structures "
+        "ordered by what their constructor mentions")
     replace_modules(ws, a.modules, short)
     lean_file = ws / f"{a.modules}/From{short}.lean"
     M.write(lean_file, imports, cone_rel, [])

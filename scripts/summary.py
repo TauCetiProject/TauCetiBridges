@@ -38,9 +38,9 @@ def render(s: dict, top: int = 15) -> str:
             lines.append(f"- structure goals (same data, equivalent `Prop` fields; carries `up-to`): **{len(st.get('goals', []))}** "
                          f"roots, **{len(st.get('proved', []))} proved**; {len(st.get('data_changed', []))} without a goal "
                          "(their data changed)")
-        if s.get("constructor_first"):
-            lines.append(f"- structure roots left out because their constructor needs other cone constants (bridge_import "
-                         f"would add them first): {len(s['constructor_first'])}")
+        if s.get("ordered_by_constructor"):
+            lines.append(f"- structures whose constructor mentions other cone constants, ordered after them for bridge_import: "
+                         f"{len(s['ordered_by_constructor'])}")
         if s.get("imports"):
             lines.append(f"- imports: the {len(s['imports'])} modules that declare what the module uses, not all of Mathlib")
         if s.get("ladder_stopped"):
