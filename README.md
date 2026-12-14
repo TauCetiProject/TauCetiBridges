@@ -167,6 +167,66 @@ reasons, each mended on 2026-12-13:
   branch's Build and the pull request's had passed, main was moved to Follow's commit and the dataset of that Build
   published, as the workflow does.
 
+## Structure bridges (2026-12-14, the bump of 2026-12-12 again)
+
+LeanTrustBuilders released structure bridges on 2026-12-14 (LeanTrustBuilders/bridge-gen#2). A rewritten structure that
+is a root and has the same data fields in both versions is rebuilt as an inductive type `OLD.S`. Its goal is that the
+two versions have the same data and equivalent `Prop` fields, and `bridge_structure` (TrustAnnotations main) proves
+it. What rests on it gets its old hash back with the relation `up-to` (trust-extract 0.20's `bridge.restored/2`), which
+evidence-core 0.22 carries. The tools here moved to bridge-gen 0.5.0, TrustAnnotations 7f074e7 and trust-extract 0.20.1
+("Upstream", below). Follow computed the bridges of the bump of 2026-12-12 again with them, by hand, with the input
+`bump_from`: [run 49342474944](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49342474944), from the
+site's datasets e0c9948 (Mathlib 9a422c5) and 5979d7e (a7bad5a), as at the first bump.
+
+- **Roots:** 5,615, as before. Blocked: **4,595** (4,630 at the first bump). 35 rewritten structures that are roots
+  themselves are no longer blocked.
+- **The 35 structure roots:**
+  - 5 have no goal: the two versions do not have the same data. They are `ConditionallyCompleteLattice` and the four
+    C⋆-algebra classes `CStarAlgebra`, `CommCStarAlgebra`, `NonUnitalCStarAlgebra`, `NonUnitalCommCStarAlgebra`.
+  - 30 have a goal. `bridge_structure` proved 27; `grind` proved none of the other 3 (`CStarModule`,
+    `NumberField.IsTotallyReal`, `NumberField.IsTotallyComplex`).
+  - **20 structure bridges are in the module.** The other 7 proved ones do not build with the narrowed imports below,
+    and were dropped: `Algebra.IsGeometricallyReduced`, `AlgebraicGeometry.LocallyRingedSpace`,
+    `ContinuousLinearMap.IsFredholm`, `HenselianRing`, `ProjectiveSpectrum`, `Submodule.IsCoideal`,
+    `TopCat.Presheaf.EtaleSpace`.
+  - The 20 are `AddSubgroup.FiniteIndex`, `Subgroup.FiniteIndex`, the two `IsFiniteRelIndex`, `AffineBasis`,
+    `Algebra.FinitePresentation`, `Algebra.Presentation`, `Algebra.QuasiFinite`,
+    `AlgebraicGeometry.PresheafedSpace.Hom`, `CoxeterSystem`, `DiscreteTiling.PlacedTile`,
+    `DividedPowers.IsDPMorphism`, `HeytingHomClass`, `Ideal.LiesOver`, `IsAdjoinRoot`, `IsAzumaya`, `IsPRadical`,
+    `Module.Relations.Solution.IsPresentation`, `Ring.HasFiniteQuotients` and `SheafOfModules.GeneratingSections`.
+- **Goals in all:** 1,252 stated, **1,104 proved** (1,080 by `rfl`, 20 by `bridge_structure`, 4 otherwise), 148 open,
+  32 not stated (arguments changed), 42 not in the new version. The cone has 4,639 constants. The imports are narrowed
+  to 1,158 modules because of the clash with `HasDerivWithinAt.mem_posTangentConeAt`. bump.py took 26 minutes.
+- **What still blocks:** `ConditionallyCompleteLattice` blocks 4,020 roots, and with it its linear orders. It also
+  blocks, through them, `ContinuousAdd`, `IsTopologicalAddGroup`, `IsUniformAddGroup`, `T2Space` and the measure
+  classes. Those are blocked *by* `ConditionallyCompleteLattice`, not rewritten themselves. mathlib4#35674 gave the
+  class `OrderSupSet`, and its two versions do not have the same data in the sense of the structure goal: the same
+  fields, in the same positions, of the same types. LeanTrustBuilders found that its axioms differ too (`sSup ∅ = ⊥`
+  where there is a bottom). No bridge carries what rests on it, by design.
+- **What it can carry** (the site's store against the site's dataset of 5979d7e, each stale review's roots read in the
+  old dataset's meaning closure):
+  - 6,880 AI reviews are stale underneath. 6,618 of them (96%) rest on `ConditionallyComplete*`.
+  - 124 rest on another rewritten structure or inductive type that no bridge serves; 57 on an open goal; 46 have no
+    root found.
+  - **7** rest only on bridged roots and proved structures, so `up-to` carries could recover them. 28 rest only on
+    bridged roots, as at the first bump.
+  - The exact numbers are the dataset's (the Build below).
+
+Three things the run had to work around, each in scripts/bump.py, none upstream yet:
+1. `bridge_import` (TrustAnnotations 7f074e7) orders an old copy by what its type and value mention, and adds a
+   structure together with its constructor.
+   - A constructor that mentions a cone constant the type does not could therefore come first. `AddSubgroup.FiniteIndex`,
+     whose field is about `AddSubgroup.index`, is one; 33 structures were like it.
+   - The kernel then refused the module: `unknown constant ….OLD.AddSubgroup.index`
+     ([run 49316800926](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49316800926)).
+   - bump.py now gives such a structure its constructor's type as its `value` in the cone file. `bridge_import` orders
+     by the value and does not read it when it rebuilds an inductive type.
+2. With narrowed imports, a bridge proved with all of Mathlib imported can fail: its proof needs more than its term
+   mentions. 7 structure bridges did ([run 49331864029](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49331864029)).
+   bump.py drops the bridges at whose lines the narrowed build reports errors. Renaming Tau Ceti's
+   `HasDerivWithinAt.mem_posTangentConeAt`, which Mathlib now has, would let the module import all of Mathlib and keep them.
+3. The ladder's results now say which goals are structures (`kind`), and its rungs for them are bridge-gen 0.5.0's.
+
 ## Build
 
 - [Run 1](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/48101196846) (2026-12-08, by hand, on
