@@ -277,11 +277,62 @@ def clashes(ws: Path, module: str, project: set[str], out: Path) -> dict[str, st
 
 
 def build_log(ws: Path, module: str) -> tuple[bool, str]:
-    """Builds ``module``: whether it built, and Lake's output (its warnings among it)."""
+    """Builds ``module``: whether it built, and Lake's output (its warnings among it). On a failure, its errors are
+    printed first (the end of Lake's output is mostly linters' warnings)."""
     r = subprocess.run(["lake", "build", module], cwd=ws, capture_output=True, text=True)
     if r.returncode:
-        print(r.stdout[-3000:], r.stderr[-2000:], file=sys.stderr)
+        errors = [line for line in (r.stdout + r.stderr).splitlines() if "error" in line][:40]
+        print("\n".join(errors), r.stdout[-3000:], r.stderr[-2000:], sep="\n", file=sys.stderr)
     return r.returncode == 0, r.stdout + r.stderr
+
+
+#: An error Lake reports at a line of a bridges module.
+ERROR_AT = re.compile(r"error: \S*?From\w+\.lean:(\d+):\d+:")
+
+
+def failing(text: str, module_text: str, proved: list[str]) -> set[str]:
+    """The bridges of ``proved`` (as written into ``module_text`` by bridge-gen's `module.write`) at whose lines the
+    build's log ``text`` reports an error; empty when an error is elsewhere (the header, bridge_import)."""
+    spans = []
+    for t in proved:
+        start = module_text.find(t)
+        if start >= 0:
+            first = module_text.count("\n", 0, start) + 1
+            spans.append((first, first + t.count("\n"), t))
+    out = set()
+    for m in ERROR_AT.finditer(text):
+        line = int(m.group(1))
+        hit = next((t for a, b, t in spans if a <= line <= b), None)
+        if hit is None:
+            return set()
+        out.add(hit)
+    return out
+
+
+def narrowed(ws: Path, module: str, lean_file: Path, imports: list[str], cone_rel: str, proved: list[str],
+             attempts: int = 4) -> tuple[list[str], list[str]] | None:
+    """The bridges that build with ``imports`` (the modules that declare what the module uses), and those that do not.
+    A proof found with all of Mathlib imported can need more than its term mentions (a tactic's lemmas, an instance
+    found another way): such bridges are dropped, and the module is built again, ``attempts`` times at most. None when
+    an error is not at a bridge."""
+    keep, lost = list(proved), []
+    for _ in range(attempts):
+        write_module(lean_file, imports, cone_rel, keep)
+        ok, text = build_log(ws, module)
+        if ok:
+            return keep, lost
+        bad = failing(text, lean_file.read_text(), keep)
+        if not bad:
+            return None
+        lost += [t for t in keep if t in bad]
+        keep = [t for t in keep if t not in bad]
+        log(f"{len(bad)} bridges do not build with the narrowed imports: dropped")
+    return None
+
+
+def write_module(lean_file: Path, imports: list[str], cone_rel: str, proved: list[str]) -> None:
+    from bridge_gen import module as M
+    M.write(lean_file, imports, cone_rel, proved)
 
 
 def build(ws: Path, module: str) -> bool:
@@ -450,11 +501,15 @@ def main(argv: list[str] | None = None) -> int:
         log(f"{len(clash)} names of Tau Ceti's come with {', '.join(imports)}: " +
             ", ".join(f"{n} ({m})" for n, m in sorted(clash.items())[:10]) + "; the imports are narrowed")
     narrow = used_modules(ws, module, work / "imports.json") if a.narrow_imports or clash else None
+    lost: list[str] = []
+    got = narrowed(ws, module, lean_file, narrow, cone_rel, proved) if narrow else None
     if narrow:
-        M.write(lean_file, narrow, cone_rel, proved)
-        if build(ws, module):
+        if got is not None:
+            proved, lost = got
             summary["imports"] = narrow
-            log(f"{module} builds with the {len(narrow)} modules that declare what it uses")
+            summary["lost_with_narrowed_imports"] = sorted(x["of"] for x in results if x["theorem"] in set(lost))
+            log(f"{module} builds with the {len(narrow)} modules that declare what it uses"
+                + (f", without {len(lost)} bridges that need more" if lost else ""))
             if clash:
                 clash = clashes(ws, module, project, work / "names.txt")
         else:
@@ -468,6 +523,7 @@ def main(argv: list[str] | None = None) -> int:
               "imported together and no dataset can be extracted: " + ", ".join(f"{n} ({m})" for n, m in sorted(clash.items())[:20])
               + ". Tau Ceti has to rename or remove them.", flush=True)
         return done(1)
+    results = [{**x, "theorem": None} if x["theorem"] in set(lost) else x for x in results]
     by_ladder = {x["of"]: next(t["rung"] for t in x["attempts"] if t["error"] is None) for x in results if x["theorem"]}
     stated = {x["of"] for x in results}
     crashed = sorted(x["of"] for x in results if x.get("crashed"))

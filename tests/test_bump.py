@@ -166,6 +166,18 @@ class OrderByConstructorTests(unittest.TestCase):
         self.assertEqual([c.get("value") for c in cone["consts"]], [0, 4, 6])
 
 
+class FailingTests(unittest.TestCase):
+    def test_the_bridges_at_the_lines_of_errors(self):
+        proved = ["@[bridge] theorem N.bridge.a : N.goal.a := by\n  delta N.goal.a\n  rfl",
+                  "@[bridge] theorem N.bridge.b : N.goal.b := by\n  delta N.goal.b\n  grind"]
+        text = "import Mathlib\nimport TrustAnnotations\n\nbridge_import \"x.json\"\n\n" + "\n\n".join(proved) + "\n"
+        # lines 6 to 8 are a's, 10 to 12 b's
+        log = "✖ [3/3] Building N\nerror: TauCetiBridges/From9a422c5.lean:12:2: grind failed\nerror: build failed\n"
+        self.assertEqual(bump.failing(log, text, proved), {proved[1]})
+        # an error outside the bridges (bridge_import, say): nothing to drop
+        self.assertEqual(bump.failing("error: TauCetiBridges/From9a422c5.lean:4:0: unknown constant\n", text, proved), set())
+
+
 class LeftOutTests(unittest.TestCase):
     def test_the_goals_bridge_import_left_out_are_read_from_the_build(self):
         log = ("⚠ [3/4] Built TauCetiBridges.From9a422c5\n"
