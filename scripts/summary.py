@@ -33,6 +33,11 @@ def render(s: dict, top: int = 15) -> str:
         lines.append(f"- goals: **{len(proved) + len(ported) + len(open_)}** stated; **{len(proved) + len(ported)} proved** "
                      f"({len(proved)} by the ladder, {len(ported)} with mathlib-bridges' proofs), **{len(open_)} open**; "
                      f"{len(dropped)} not stated (arguments changed), {len(absent)} not in the new version")
+        st = s.get("structures") or {}
+        if st.get("goals") or st.get("data_changed"):
+            lines.append(f"- structure goals (same data, equivalent `Prop` fields; carries `up-to`): **{len(st.get('goals', []))}** "
+                         f"roots, **{len(st.get('proved', []))} proved**; {len(st.get('data_changed', []))} without a goal "
+                         "(their data changed)")
         if s.get("imports"):
             lines.append(f"- imports: the {len(s['imports'])} modules that declare what the module uses, not all of Mathlib")
         if s.get("ladder_stopped"):

@@ -1,5 +1,6 @@
-"""scripts/bump.py without Lean: roots from two small datasets, blocked roots from a fake round 1, the goals that
-cannot be stated with a fake Lean, and proofs taken from a mathlib-bridges-like module.
+"""scripts/bump.py without Lean: roots from two small datasets, blocked roots from fake rounds (structure roots
+among them), the goals bridge_import left out read from a build's log, and proofs taken from a mathlib-bridges-like
+module.
 
   python3 -m unittest discover -s tests
 """
@@ -105,9 +106,24 @@ class BlockedTests(Tmp):
         # An unchanged inductive type (Nat) under a changed definition blocks nothing.
         self.assertEqual(blocked, {"Semiring.foo": ["Distrib", "Semiring"]})
         self.assertEqual(kept, ["WithTop.lattice"])
-        # The blocked root is left out of the next round, and the cone is the kept root's.
-        self.assertEqual(json.loads((self.tmp / "roots.json").read_text()), ["WithTop.lattice"])
-        self.assertEqual((cone.names, cone.theorems, cone.rounds), (["WithTop.lattice", "WithTop.sup"], [], 2))
+        # The cone is the kept root's; it needs no proof, so round 1 settles it.
+        self.assertEqual((cone.names, cone.theorems, cone.rounds), (["WithTop.lattice", "WithTop.sup"], [], 1))
+
+    def test_a_changed_structure_that_is_a_root_is_rebuilt_but_blocks_what_rests_on_it(self):
+        # Distrib is a structure (trust-extract 0.20's bridge-closure says so) whose constructor changed with it: as a
+        # root it is rebuilt with its constructor, and gets a goal of its own (the two versions correspond). A
+        # definition resting on it is not rebuilt through it: it is carried by the restored hashes, as `up-to`.
+        old = FakeSide({
+            "Distrib": {"kind": "induct", "hash": "d1", "refs": ["Mul", "Distrib.mk"], "structure": True},
+            "Distrib.mk": {"kind": "ctor", "hash": "d1", "refs": ["Distrib"], "induct": "Distrib"},
+            "Mul": {"kind": "induct", "hash": "m1", "refs": [], "structure": True},
+            "Distrib.foo": {"kind": "defn", "hash": "f1", "refs": ["Distrib"]}})
+        new = FakeSide({"Distrib": {"kind": "induct", "hash": "d2"}, "Distrib.mk": {"kind": "ctor", "hash": "d2"},
+                        "Mul": {"kind": "induct", "hash": "m1"}, "Distrib.foo": {"kind": "defn", "hash": "f2"}})
+        cone, kept, blocked = bump.settle(old, new, ["Distrib", "Distrib.foo"], self.tmp)
+        self.assertEqual(kept, ["Distrib"])
+        self.assertEqual(blocked, {"Distrib.foo": ["Distrib", "Distrib.mk"]})
+        self.assertEqual(cone.names, ["Distrib", "Distrib.mk"])
 
     def test_a_root_blocked_through_a_proof_goes_in_the_round_that_brings_the_proof(self):
         class Old:
@@ -126,64 +142,22 @@ class BlockedTests(Tmp):
                         "B.lemma": {"hash": "m2"}})
         cone, kept, blocked = bump.settle(Old(), new, ["A", "B"], self.tmp)
         self.assertEqual((kept, blocked), (["B"], {"A": ["Order"]}))
-        self.assertEqual((cone.names, cone.theorems, cone.rounds), (["B", "B.lemma"], ["B.lemma"], 3))
+        self.assertEqual((cone.names, cone.theorems, cone.rounds), (["B", "B.lemma"], ["B.lemma"], 2))
 
 
-class UnstatableTests(Tmp):
-    def cone(self) -> Path:
-        f = self.tmp / "cone.json"
-        f.write_text(json.dumps({"namespace": "T.FromX", "consts": [
-            {"name": ["CategoryTheory", "cokernel"], "kind": "defn", "goal": True},
-            {"name": ["WithTop", "lattice"], "kind": "defn", "goal": True},
-            {"name": ["WithTop", "sup"], "kind": "defn", "goal": False}]}))
-        return f
-
-    @staticmethod
-    def fake_lean(ws: Path, file: Path, env=None):
-        """Lean, as far as bridge_import goes: a goal on `cokernel` does not typecheck. (The one run that tries
-        every goal, scripts/Goals.lean.in, gives no answer here: each goal is then tried in a module of its own.)"""
-        cone = json.loads((file.parent / "cone.json").read_text())
-        bad = any(c.get("goal") and c["name"][-1] == "cokernel" for c in cone["consts"])
-        return subprocess.CompletedProcess([], 1 if bad else 0, "", "G.lean:7:0: error: Application type mismatch\n" if bad else "")
-
-    def test_a_goal_that_does_not_typecheck_is_dropped_and_the_others_kept(self):
-        f = self.cone()
-        bad = bump.unstatable(self.tmp, f, ["Mathlib"], self.tmp / "work", jobs=2, run=self.fake_lean)
-        self.assertEqual(list(bad), ["CategoryTheory.cokernel"])
-        self.assertEqual(bad["CategoryTheory.cokernel"], "Application type mismatch")
-        self.assertEqual(bump.goal_names(json.loads(f.read_text())), ["WithTop.lattice"])
-
-    def test_when_every_goal_can_be_stated_one_module_suffices(self):
-        f = self.cone()
-        calls = []
-
-        def lean(ws, file, env=None):
-            calls.append(file.name)
-            return subprocess.CompletedProcess([], 0, "", "")
-
-        self.assertEqual(bump.unstatable(self.tmp, f, ["Mathlib"], self.tmp / "work", run=lean), {})
-        self.assertEqual(calls, ["Goals.lean", "G.lean"])
-
-    def test_one_run_of_lean_names_the_goals_that_cannot_be_stated(self):
-        f = self.cone()
-        calls = []
-
-        def lean(ws, file, env=None):
-            """scripts/Goals.lean.in: the cone with no goal marked, the goals apart, the answer by index."""
-            calls.append(file.name)
-            self.assertIn('bridge_import "' + str(file.parent / "cone.json") + '"', file.read_text())
-            self.assertIn("import Mathlib\nimport TrustAnnotations", file.read_text())
-            self.assertEqual(bump.goal_names(json.loads((file.parent / "cone.json").read_text())), [])
-            goals = json.loads(Path(env["BRIDGE_GOALS"]).read_text())
-            self.assertEqual([g["name"] for g in goals], [["CategoryTheory", "cokernel"], ["WithTop", "lattice"]])
-            self.assertEqual(env["BRIDGE_NAMESPACE"], "T.FromX")
-            Path(env["BRIDGE_OUT"]).write_text(json.dumps([[0, "Application type mismatch"]]))
-            return subprocess.CompletedProcess([], 0, "", "")
-
-        bad = bump.unstatable(self.tmp, f, ["Mathlib"], self.tmp / "work", run=lean)
-        self.assertEqual(bad, {"CategoryTheory.cokernel": "Application type mismatch"})
-        self.assertEqual(calls, ["Goals.lean"])
-        self.assertEqual(bump.goal_names(json.loads(f.read_text())), ["WithTop.lattice"])
+class LeftOutTests(unittest.TestCase):
+    def test_the_goals_bridge_import_left_out_are_read_from_the_build(self):
+        log = ("⚠ [3/4] Built TauCetiBridges.From9a422c5\n"
+               "warning: TauCetiBridges/From9a422c5.lean:4:0: no goal for CategoryTheory.cokernel: its old and new "
+               "versions have different types:\n  Application type mismatch\n"
+               "warning: TauCetiBridges/From9a422c5.lean:4:0: no goal for ConditionallyCompleteLattice: its old and new "
+               "versions do not have the same data:\n  the field sSup\n"
+               "warning: TauCetiBridges/From9a422c5.lean:4:0: no goal for Foo.gone: it is not in this version\n")
+        self.assertEqual(bump.left_out(log), {
+            "CategoryTheory.cokernel": "its old and new versions have different types",
+            "ConditionallyCompleteLattice": "its old and new versions do not have the same data",
+            "Foo.gone": "it is not in this version"})
+        self.assertEqual(bump.left_out("✔ [4/4] Built TauCetiBridges\n"), {})
 
 
 class LadderTests(Tmp):

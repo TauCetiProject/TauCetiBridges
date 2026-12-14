@@ -40,10 +40,12 @@ on:
 permissions: {}
 
 env:
-  # The extractor the review site uses (data/settings.json `extractor` there): CBirkbeck/extractor, the 0.18 series,
-  # LeanTrustBuilders/extractor 0.18.0 with changes proposed upstream. Its hashes are upstream 0.18.0's.
-  EXTRACTOR_REPO: CBirkbeck/extractor
-  EXTRACTOR_SERIES: '0.18'
+  # LeanTrustBuilders/extractor 0.20: bridge.restored/2 (each row's relation: defeq, eq or up-to, the last through a
+  # structure bridge). Its hashes are those of the extractor the review site uses (CBirkbeck/extractor 0.18.3; the
+  # same on the extractor's fixture and on slices of Mathlib, 2026-12-14). The site reads bridge.restored/2 with
+  # evidence-core 0.22 and later only: evidence-core 0.21 and earlier read every /2 row as `eq`.
+  EXTRACTOR_REPO: LeanTrustBuilders/extractor
+  EXTRACTOR_SERIES: '0.20'
   # What every part and the merge are run with (trust-extract refuses to merge parts made with other options).
   # Tau Ceti and the bridges as the project: Tau Ceti's declarations get the facet bridge.restored; the bridges' old
   # copies, goals and theorems are nodes with their annotations and axioms (what a carry of a review of a rewritten
@@ -224,7 +226,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pip install -q "git+https://github.com/LeanTrustBuilders/bridge-gen@v0.2.3"
+          pip install -q "git+https://github.com/LeanTrustBuilders/bridge-gen@v0.5.0"
           bridge-gen issues --dataset dataset --repo "$GITHUB_REPOSITORY" --modules TauCetiBridges
       # Not enabled: tell the review site, whose carries workflow then reads this dataset at once instead of at its
       # next six-hourly run. Needs a token that may dispatch to TauCetiProject/TauCetiReviewSite (secret

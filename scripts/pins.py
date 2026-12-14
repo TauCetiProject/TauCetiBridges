@@ -17,6 +17,8 @@ after `datasets.keep_days` days).
       moved=true|false  pin=  here=  old_mathlib=  new_mathlib=  bump=true|false  old_dataset=  toolchain=  old_toolchain=
 
 `--pin` names the Tau Ceti commit instead (its site dataset must be published): to make a run again by hand.
+`--bump-from` names a Tau Ceti commit on an older Mathlib (its site dataset published) to take as the one pinned here:
+the bump from it is computed again (with newer tools, say) as if it had not been made.
 """
 from __future__ import annotations
 
@@ -71,11 +73,18 @@ def mathlib_in(manifest: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--pin")
+    p.add_argument("--bump-from")
     a = p.parse_args(argv)
     manifest = json.loads(Path("lake-manifest.json").read_text())
     here = next(x["rev"] for x in manifest["packages"] if x["name"] == "TauCeti")
     old_mathlib = next(x["rev"] for x in manifest["packages"] if x["name"] == "mathlib")
     published = datasets(json.loads(gh("release", "list", "-R", SITE, "--limit", "1000", "--json", "tagName,name,createdAt")))
+    if a.bump_from:
+        here = next((c for c in published if c.startswith(a.bump_from)), None)
+        if here is None:
+            print(f"::error::the site has published no dataset of Tau Ceti {a.bump_from}", file=sys.stderr)
+            return 1
+        old_mathlib = mathlib_in(file_at(LIBRARY, "lake-manifest.json", here))
     if a.pin:
         pin = next((c for c in published if c.startswith(a.pin)), None)
         if pin is None:
