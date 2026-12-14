@@ -47,6 +47,7 @@ import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
 import Mathlib.Algebra.Category.ModuleCat.Sheaf
 import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
+import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 import Mathlib.Algebra.Category.ModuleCat.Stalk
 import Mathlib.Algebra.Category.ModuleCat.Ulift
 import Mathlib.Algebra.Category.Ring.Basic
@@ -78,9 +79,11 @@ import Mathlib.Algebra.GradedMonoid
 import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.Algebra.Group.Action.Defs
 import Mathlib.Algebra.Group.Action.End
+import Mathlib.Algebra.Group.Action.Faithful
 import Mathlib.Algebra.Group.Action.Hom
 import Mathlib.Algebra.Group.Action.Opposite
 import Mathlib.Algebra.Group.Action.Pi
+import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 import Mathlib.Algebra.Group.Action.Pretransitive
 import Mathlib.Algebra.Group.Action.Units
 import Mathlib.Algebra.Group.AddChar
@@ -245,6 +248,7 @@ import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Module.Opposite
 import Mathlib.Algebra.Module.Pi
 import Mathlib.Algebra.Module.Presentation.Basic
+import Mathlib.Algebra.Module.Projective
 import Mathlib.Algebra.Module.RingHom
 import Mathlib.Algebra.Module.Submodule.Basic
 import Mathlib.Algebra.Module.Submodule.Defs
@@ -314,6 +318,7 @@ import Mathlib.Algebra.Polynomial.Degree.Defs
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.Degree.Operations
+import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Eval.Coeff
 import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -396,6 +401,7 @@ import Mathlib.AlgebraicTopology.SimplicialSet.Subcomplex
 import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexOp
 import Mathlib.AlgebraicTopology.SimplicialSet.Subdivision
 import Mathlib.Analysis.BoxIntegral.Partition.Filter
+import Mathlib.Analysis.CStarAlgebra.Basic
 import Mathlib.Analysis.CStarAlgebra.Module.Defs
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.Circle
@@ -632,6 +638,7 @@ import Mathlib.Combinatorics.Enumerative.Bell
 import Mathlib.Combinatorics.Quiver.Basic
 import Mathlib.Combinatorics.Quiver.Prefunctor
 import Mathlib.Combinatorics.Quiver.ReflQuiver
+import Mathlib.Combinatorics.Tiling.Tile
 import Mathlib.Data.DFinsupp.Defs
 import Mathlib.Data.EReal.Basic
 import Mathlib.Data.Fin.SuccPred
@@ -713,6 +720,7 @@ import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.IntermediateField.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.FieldTheory.IsPerfectClosure
 import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.KrullTopology
 import Mathlib.FieldTheory.KummerExtension
@@ -730,6 +738,7 @@ import Mathlib.Geometry.Euclidean.Incenter.Basic
 import Mathlib.Geometry.Euclidean.Projection
 import Mathlib.Geometry.Euclidean.Sphere.Basic
 import Mathlib.Geometry.RingedSpace.PresheafedSpace
+import Mathlib.Geometry.RingedSpace.SheafedSpace
 import Mathlib.Geometry.RingedSpace.Stalks
 import Mathlib.GroupTheory.Abelianization.Defs
 import Mathlib.GroupTheory.Commutator.Basic
@@ -775,6 +784,7 @@ import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 import Mathlib.LinearAlgebra.AffineSpace.Combination
+import Mathlib.LinearAlgebra.AffineSpace.Independent
 import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.Basis.Defs
@@ -907,6 +917,7 @@ import Mathlib.Order.Filter.Defs
 import Mathlib.Order.Fin.Basic
 import Mathlib.Order.GaloisConnection.Basic
 import Mathlib.Order.GaloisConnection.Defs
+import Mathlib.Order.Heyting.Basic
 import Mathlib.Order.Hom.Basic
 import Mathlib.Order.Hom.Bounded
 import Mathlib.Order.Hom.BoundedLattice
@@ -967,6 +978,7 @@ import Mathlib.RingTheory.Algebraic.Defs
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Bialgebra.Basic
 import Mathlib.RingTheory.Bialgebra.SymmetricAlgebra
+import Mathlib.RingTheory.Coalgebra.Basic
 import Mathlib.RingTheory.Congruence.Basic
 import Mathlib.RingTheory.Congruence.Defs
 import Mathlib.RingTheory.Congruence.Hom
@@ -1013,6 +1025,7 @@ import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Defs
 import Mathlib.RingTheory.Invariant.Basic
+import Mathlib.RingTheory.Jacobson.Radical
 import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.RingTheory.LocalRing.Basic
 import Mathlib.RingTheory.LocalRing.Defs
@@ -1039,6 +1052,7 @@ import Mathlib.RingTheory.Polynomial.Ideal
 import Mathlib.RingTheory.Polynomial.Quotient
 import Mathlib.RingTheory.PowerBasis
 import Mathlib.RingTheory.PrincipalIdealDomain
+import Mathlib.RingTheory.QuasiFinite.Basic
 import Mathlib.RingTheory.RootsOfUnity.Basic
 import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -1093,6 +1107,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.InfiniteSum.SummationFilter
 import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Topology.Algebra.Module.Complement
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 import Mathlib.Topology.Algebra.Module.Equiv.Basic
@@ -1138,6 +1153,7 @@ import Mathlib.Topology.Sheaves.SheafCondition.Sites
 import Mathlib.Topology.Sheaves.Skyscraper
 import Mathlib.Topology.Sheaves.Stalks
 import Mathlib.Topology.UniformSpace.Basic
+import Mathlib.Topology.UniformSpace.Cauchy
 import Mathlib.Topology.UniformSpace.Defs
 import Mathlib.Topology.UnitInterval
 import TrustAnnotations
@@ -1167,16 +1183,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.Extension.ker.{w, u, v} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.Extension.ker.{w, u, v} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.Extension.ker
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.TensorProduct.piScalarRight.{u_1, u_2, u_3, u_4} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.TensorProduct.piScalarRight.{u_1, u_2, u_3, u_4} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.TensorProduct.piScalarRight
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.BoundedLatticeHom.toBoundedOrderHom.{u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.BoundedLatticeHom.toBoundedOrderHom.{u_2, u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.BoundedLatticeHom.toBoundedOrderHom
   intros
@@ -1202,33 +1208,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.LeftHomologyData.op.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.LeftHomologyData.op.{v_1, u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.LeftHomologyData.op
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.RightHomologyData.op.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.RightHomologyData.op.{v_1, u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.RightHomologyData.op
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Under.Hom.{v₁, u₁} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.Hom.{v₁, u₁} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.Hom
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.DividedPowers.Quotient.OfSurjective.dividedPowers.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.Quotient.OfSurjective.dividedPowers.{u_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.Quotient.OfSurjective.dividedPowers
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.DividedPowers.ofInjective.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.ofInjective.{u_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.ofInjective
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.DividedPowers.ofRingEquiv.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.ofRingEquiv.{u_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.ofRingEquiv
   intros
   rfl
 
@@ -1237,35 +1218,10 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomogeneousIdeal.irrelevant.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.HomogeneousIdeal.irrelevant.{u_1, u_2, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.HomogeneousIdeal.irrelevant
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HeytingHomClass.{u_6, u_7, u_8} : _root_.TauCetiBridges.From9a422c5.goal.HeytingHomClass.{u_6, u_7, u_8} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.HeytingHomClass
   intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomogeneousIdeal.map.{u_1, u_2, u_4, u_5, u_7} : _root_.TauCetiBridges.From9a422c5.goal.HomogeneousIdeal.map.{u_1, u_2, u_4, u_5, u_7} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.HomogeneousIdeal.map
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Ideal.prod.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.Ideal.prod.{u, v} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Ideal.prod
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Ideal.under.{u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Ideal.under.{u_2, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Ideal.under
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsDedekindDomain.HeightOneSpectrum.comap.{u_1, u_4} : _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.comap.{u_1, u_4} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.comap
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.KaehlerDifferential.ideal.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.KaehlerDifferential.ideal.{u, v} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.KaehlerDifferential.ideal
-  intros
-  rfl
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Lat.hasForgetToPartOrd.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.Lat.hasForgetToPartOrd.{u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Lat.hasForgetToPartOrd
@@ -1274,11 +1230,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.LinearMap.instModuleDomMulActOfSMulCommClass.{u_1, u_2, u_3, u_4, u_5} : _root_.TauCetiBridges.From9a422c5.goal.LinearMap.instModuleDomMulActOfSMulCommClass.{u_1, u_2, u_3, u_4, u_5} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.LinearMap.instModuleDomMulActOfSMulCommClass
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Localization.localRingHom.{u_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Localization.localRingHom.{u_1, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Localization.localRingHom
   intros
   rfl
 
@@ -1337,11 +1288,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Module.annihilator.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.Module.annihilator.{u_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Module.annihilator
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Monoid.toOppositeMulAction.{u_3} : _root_.TauCetiBridges.From9a422c5.goal.Monoid.toOppositeMulAction.{u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Monoid.toOppositeMulAction
   intros
@@ -1377,38 +1323,13 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.PrimeSpectrum.comap.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.PrimeSpectrum.comap.{u_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.PrimeSpectrum.comap
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Rat.HeightOneSpectrum.natGenerator.{u_2} : _root_.TauCetiBridges.From9a422c5.goal.Rat.HeightOneSpectrum.natGenerator.{u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Rat.HeightOneSpectrum.natGenerator
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingEquiv.idealComapOrderIso.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.RingEquiv.idealComapOrderIso.{u_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.RingEquiv.idealComapOrderIso
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingHom.fromOpposite.{u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.RingHom.fromOpposite.{u_2, u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.RingHom.fromOpposite
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingHom.liftOfRightInverseAux.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfRightInverseAux.{u_1, u_2, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfRightInverseAux
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.SymmetricAlgebra.lift.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.SymmetricAlgebra.lift.{u_1, u_2, u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.SymmetricAlgebra.lift
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.TrivSqZeroExt.kerIdeal.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.TrivSqZeroExt.kerIdeal.{u_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.TrivSqZeroExt.kerIdeal
   intros
   rfl
 
@@ -1532,18 +1453,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.Extension.Hom.mapKer.{w, u, v, u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.Extension.Hom.mapKer.{w, u, v, u_1, u_2, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.Extension.Hom.mapKer
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.Generators.ker.{w, u, v} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.Generators.ker.{w, u, v} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.Generators.ker
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AlgebraicGeometry.StructureSheaf.Localizations.comapFun.{u} : _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.StructureSheaf.Localizations.comapFun.{u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.StructureSheaf.Localizations.comapFun
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.TensorProduct.piScalarRight.{u_1, u_2, u_3, u_4} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.TensorProduct.piScalarRight.{u_1, u_2, u_3, u_4} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.TensorProduct.piScalarRight
   intros
   rfl
 
@@ -1562,18 +1473,13 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.cyclesOpIso.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.cyclesOpIso.{v_1, u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.cyclesOpIso
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.LeftHomologyData.op.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.LeftHomologyData.op.{v_1, u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.LeftHomologyData.op
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.leftHomologyOpIso.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.leftHomologyOpIso.{v_1, u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.leftHomologyOpIso
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.opcyclesOpIso.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.opcyclesOpIso.{v_1, u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.opcyclesOpIso
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.RightHomologyData.op.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.RightHomologyData.op.{v_1, u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.RightHomologyData.op
   intros
   rfl
 
@@ -1592,6 +1498,21 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.DividedPowers.IsDPMorphism.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.IsDPMorphism.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.IsDPMorphism
+  intros
+  bridge_structure
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.DividedPowers.ofInjective.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.ofInjective.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.ofInjective
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.DividedPowers.ofRingEquiv.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.ofRingEquiv.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.ofRingEquiv
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.ExteriorAlgebra.ιInv.{u1, u2} : _root_.TauCetiBridges.From9a422c5.goal.ExteriorAlgebra.ιInv.{u1, u2} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.ExteriorAlgebra.ιInv
   intros
@@ -1602,13 +1523,23 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv.{u_1, u_4} : _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv.{u_1, u_4} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomogeneousIdeal.map.{u_1, u_2, u_4, u_5, u_7} : _root_.TauCetiBridges.From9a422c5.goal.HomogeneousIdeal.map.{u_1, u_2, u_4, u_5, u_7} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.HomogeneousIdeal.map
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsDedekindDomain.HeightOneSpectrum.under.{u_4, u_6} : _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.under.{u_4, u_6} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.under
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Ideal.prod.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.Ideal.prod.{u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Ideal.prod
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Ideal.under.{u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Ideal.under.{u_2, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Ideal.under
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsDedekindDomain.HeightOneSpectrum.comap.{u_1, u_4} : _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.comap.{u_1, u_4} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.comap
   intros
   rfl
 
@@ -1639,6 +1570,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.LinearMap.ofAEval.{u_1, u_2, u_3, u_4} : _root_.TauCetiBridges.From9a422c5.goal.LinearMap.ofAEval.{u_1, u_2, u_3, u_4} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.LinearMap.ofAEval
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Localization.localRingHom.{u_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Localization.localRingHom.{u_1, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Localization.localRingHom
   intros
   rfl
 
@@ -1807,11 +1743,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.PadicInt.dividedPowers : _root_.TauCetiBridges.From9a422c5.goal.PadicInt.dividedPowers := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.PadicInt.dividedPowers
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.PartOrd.Iso.mk.{u} : _root_.TauCetiBridges.From9a422c5.goal.PartOrd.Iso.mk.{u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.PartOrd.Iso.mk
   intros
@@ -1822,8 +1753,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.PrimeSpectrum.homeomorphOfRingEquiv.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.PrimeSpectrum.homeomorphOfRingEquiv.{u, v} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.PrimeSpectrum.homeomorphOfRingEquiv
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.PrimeSpectrum.comap.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.PrimeSpectrum.comap.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.PrimeSpectrum.comap
   intros
   rfl
 
@@ -1837,8 +1768,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingHom.liftOfRightInverse.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfRightInverse.{u_1, u_2, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfRightInverse
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Rat.HeightOneSpectrum.natGenerator.{u_2} : _root_.TauCetiBridges.From9a422c5.goal.Rat.HeightOneSpectrum.natGenerator.{u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Rat.HeightOneSpectrum.natGenerator
   intros
   rfl
 
@@ -1869,11 +1800,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Subgroup.toAddSubgroup.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.Subgroup.toAddSubgroup.{u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Subgroup.toAddSubgroup
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Submodule.annihilator.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.Submodule.annihilator.{u_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Submodule.annihilator
   intros
   rfl
 
@@ -1977,8 +1903,28 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AlgHom.toUnder.{u} : _root_.TauCetiBridges.From9a422c5.goal.AlgHom.toUnder.{u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.AlgHom.toUnder
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AffineBasis.{u₁, u₂, u₃, u₄} : _root_.TauCetiBridges.From9a422c5.goal.AffineBasis.{u₁, u₂, u₃, u₄} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.AffineBasis
+  intros
+  bridge_structure
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.Extension.ker.{w, u, v} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.Extension.ker.{w, u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.Extension.ker
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.FinitePresentation.{w₁, w₂} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.FinitePresentation.{w₁, w₂} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.FinitePresentation
+  intros
+  bridge_structure
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AlgebraicGeometry.PresheafedSpace.Hom.{v_1, u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.PresheafedSpace.Hom.{v_1, u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.PresheafedSpace.Hom
+  intros
+  bridge_structure
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AlgebraicGeometry.StructureSheaf.Localizations.comapFun.{u} : _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.StructureSheaf.Localizations.comapFun.{u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.StructureSheaf.Localizations.comapFun
   intros
   rfl
 
@@ -2027,13 +1973,18 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Over.opEquivOpUnder.{v₁, u₁} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Over.opEquivOpUnder.{v₁, u₁} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Over.opEquivOpUnder
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.cyclesOpIso.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.cyclesOpIso.{v_1, u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.cyclesOpIso
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.homologyOpIso.{v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.homologyOpIso.{v, u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.homologyOpIso
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.leftHomologyOpIso.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.leftHomologyOpIso.{v_1, u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.leftHomologyOpIso
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.opcyclesOpIso.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.opcyclesOpIso.{v_1, u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.opcyclesOpIso
   intros
   rfl
 
@@ -2047,33 +1998,48 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Under.lift.{v₁, u₁, v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.lift.{v₁, u₁, v_1, u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.lift
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.DividedPowers.Quotient.OfSurjective.dividedPowers.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.Quotient.OfSurjective.dividedPowers.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.DividedPowers.Quotient.OfSurjective.dividedPowers
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Under.post.{v₁, v₂, u₁, u₂} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.post.{v₁, v₂, u₁, u₂} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.post
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomogeneousIdeal.irrelevant.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.HomogeneousIdeal.irrelevant.{u_1, u_2, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.HomogeneousIdeal.irrelevant
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CommRingCat.toAlgHom.{u} : _root_.TauCetiBridges.From9a422c5.goal.CommRingCat.toAlgHom.{u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CommRingCat.toAlgHom
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Ideal.LiesOver.{u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Ideal.LiesOver.{u_2, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Ideal.LiesOver
+  intros
+  bridge_structure
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsAdjoinRoot.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.IsAdjoinRoot.{u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.IsAdjoinRoot
+  intros
+  bridge_structure
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv.{u_1, u_4} : _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv.{u_1, u_4} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.cyclesOpIso.{u_1, v_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.cyclesOpIso.{u_1, v_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.cyclesOpIso
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsDedekindDomain.HeightOneSpectrum.under.{u_4, u_6} : _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.under.{u_4, u_6} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.IsDedekindDomain.HeightOneSpectrum.under
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.opcyclesOpIso.{u_1, v_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.opcyclesOpIso.{u_1, v_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.opcyclesOpIso
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsPRadical.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.IsPRadical.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.IsPRadical
   intros
-  rfl
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsSymmetricAlgebra.equiv.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.IsSymmetricAlgebra.equiv.{u_1, u_2, u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.IsSymmetricAlgebra.equiv
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.KaehlerDifferential.ideal.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.KaehlerDifferential.ideal.{u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.KaehlerDifferential.ideal
   intros
   rfl
 
@@ -2107,6 +2073,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Module.annihilator.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.Module.annihilator.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Module.annihilator
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.MulChar.subgroupOrderIsoSubgroupMulChar.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.MulChar.subgroupOrderIsoSubgroupMulChar.{u_1, u_2} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.MulChar.subgroupOrderIsoSubgroupMulChar
   intros
@@ -2119,6 +2090,16 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.MulOpposite.instCommSemiring.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.MulOpposite.instCommSemiring.{u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.MulOpposite.instCommSemiring
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.PadicInt.dividedPowers : _root_.TauCetiBridges.From9a422c5.goal.PadicInt.dividedPowers := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.PadicInt.dividedPowers
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.PrimeSpectrum.homeomorphOfRingEquiv.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.PrimeSpectrum.homeomorphOfRingEquiv.{u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.PrimeSpectrum.homeomorphOfRingEquiv
   intros
   rfl
 
@@ -2152,8 +2133,13 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingHom.liftOfSurjective.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfSurjective.{u_1, u_2, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfSurjective
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingEquiv.idealComapOrderIso.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.RingEquiv.idealComapOrderIso.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.RingEquiv.idealComapOrderIso
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingHom.liftOfRightInverseAux.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfRightInverseAux.{u_1, u_2, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfRightInverseAux
   intros
   rfl
 
@@ -2237,8 +2223,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.TruncatedWittVector.truncate.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.TruncatedWittVector.truncate.{u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.TruncatedWittVector.truncate
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.TrivSqZeroExt.kerIdeal.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.TrivSqZeroExt.kerIdeal.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.TrivSqZeroExt.kerIdeal
   intros
   rfl
 
@@ -2327,6 +2313,21 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AlgHom.toUnder.{u} : _root_.TauCetiBridges.From9a422c5.goal.AlgHom.toUnder.{u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.AlgHom.toUnder
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.Extension.Hom.mapKer.{w, u, v, u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.Extension.Hom.mapKer.{w, u, v, u_1, u_2, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.Extension.Hom.mapKer
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.Generators.ker.{w, u, v} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.Generators.ker.{w, u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.Generators.ker
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.AlgebraicGeometry.PresheafedSpace.restrictStalkIso.{v, u} : _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.PresheafedSpace.restrictStalkIso.{v, u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.PresheafedSpace.restrictStalkIso
   intros
@@ -2377,18 +2378,28 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Over.opEquivOpUnder.{v₁, u₁} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Over.opEquivOpUnder.{v₁, u₁} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Over.opEquivOpUnder
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.LeftHomologyData.ofHasKernelOfHasCokernel.{v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.LeftHomologyData.ofHasKernelOfHasCokernel.{v_1, u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.LeftHomologyData.ofHasKernelOfHasCokernel
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Under.postEquiv.{v₁, v₂, u₁, u₂} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.postEquiv.{v₁, v₂, u₁, u₂} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.postEquiv
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ShortComplex.homologyOpIso.{v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.homologyOpIso.{v, u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ShortComplex.homologyOpIso
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Under.pushout.{v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.pushout.{v, u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.pushout
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Under.lift.{v₁, u₁, v_1, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.lift.{v₁, u₁, v_1, u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.lift
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Under.post.{v₁, v₂, u₁, u₂} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.post.{v₁, v₂, u₁, u₂} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.post
   intros
   rfl
 
@@ -2402,6 +2413,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CommRingCat.toAlgHom.{u} : _root_.TauCetiBridges.From9a422c5.goal.CommRingCat.toAlgHom.{u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CommRingCat.toAlgHom
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Complex.cauSeqIm : _root_.TauCetiBridges.From9a422c5.goal.Complex.cauSeqIm := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Complex.cauSeqIm
   intros
@@ -2411,6 +2427,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   delta _root_.TauCetiBridges.From9a422c5.goal.Complex.cauSeqRe
   intros
   rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.DiscreteTiling.PlacedTile.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.DiscreteTiling.PlacedTile.{u_1, u_2, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.DiscreteTiling.PlacedTile
+  intros
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.DualNumber.lift.{u_1, u_3, u_4} : _root_.TauCetiBridges.From9a422c5.goal.DualNumber.lift.{u_1, u_3, u_4} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.DualNumber.lift
@@ -2427,18 +2448,18 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.cyclesOpIso.{u_1, v_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.cyclesOpIso.{u_1, v_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.cyclesOpIso
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.extend.leftHomologyData.isColimitCokernelCofork.{u_1, u_2, v_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.extend.leftHomologyData.isColimitCokernelCofork.{u_1, u_2, v_1, u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.extend.leftHomologyData.isColimitCokernelCofork
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.homologyOp.{u_1, v_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.homologyOp.{u_1, v_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.homologyOp
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.truncLE'XIsoCycles.{u_1, u_2, v_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.truncLE'XIsoCycles.{u_1, u_2, v_1, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.truncLE'XIsoCycles
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.opcyclesOpIso.{u_1, v_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.opcyclesOpIso.{u_1, v_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.opcyclesOpIso
   intros
   rfl
 
@@ -2612,6 +2633,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingHom.liftOfRightInverse.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfRightInverse.{u_1, u_2, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfRightInverse
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingHom.unop.{u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.RingHom.unop.{u_2, u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.RingHom.unop
   intros
@@ -2626,6 +2652,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   delta _root_.TauCetiBridges.From9a422c5.goal.Set.powersetCard.sign
   intros
   rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.SheafOfModules.GeneratingSections.{u, v', u'} : _root_.TauCetiBridges.From9a422c5.goal.SheafOfModules.GeneratingSections.{u, v', u'} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.SheafOfModules.GeneratingSections
+  intros
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.SheafOfModules.freeSection.{u, v₁, u₁} : _root_.TauCetiBridges.From9a422c5.goal.SheafOfModules.freeSection.{u, v₁, u₁} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.SheafOfModules.freeSection
@@ -2649,6 +2680,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Subgroup.quotientMapOfLE.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.Subgroup.quotientMapOfLE.{u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Subgroup.quotientMapOfLE
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Submodule.annihilator.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.Submodule.annihilator.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Submodule.annihilator
   intros
   rfl
 
@@ -2697,16 +2733,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.WittVector.lift.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.WittVector.lift.{u_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.WittVector.lift
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.commAlgCatEquivUnder.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.commAlgCatEquivUnder.{u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.commAlgCatEquivUnder
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.skyscraperPresheafStalkOfSpecializes.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.skyscraperPresheafStalkOfSpecializes.{u, v} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.skyscraperPresheafStalkOfSpecializes
   intros
@@ -2721,6 +2747,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   delta _root_.TauCetiBridges.From9a422c5.goal.AddAction.orbitEquivQuotientStabilizer
   intros
   rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AddSubgroup.FiniteIndex.{u_3} : _root_.TauCetiBridges.From9a422c5.goal.AddSubgroup.FiniteIndex.{u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.AddSubgroup.FiniteIndex
+  intros
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.AddSubgroup.addGroupEquivQuotientProdAddSubgroup.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.AddSubgroup.addGroupEquivQuotientProdAddSubgroup.{u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.AddSubgroup.addGroupEquivQuotientProdAddSubgroup
@@ -2751,6 +2782,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   delta _root_.TauCetiBridges.From9a422c5.goal.AlgHom.op
   intros
   rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.Presentation.{t, w, u, v} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.Presentation.{t, w, u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.Presentation
+  intros
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.AlgebraicGeometry.StructureSheaf.toStalk.{u} : _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.StructureSheaf.toStalk.{u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.AlgebraicGeometry.StructureSheaf.toStalk
@@ -2857,6 +2893,16 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Under.postEquiv.{v₁, v₂, u₁, u₂} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.postEquiv.{v₁, v₂, u₁, u₂} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.postEquiv
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Under.pushout.{v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.pushout.{v, u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Under.pushout
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.kernelCokernelCompSequence.isColimit.{v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.kernelCokernelCompSequence.isColimit.{v, u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.kernelCokernelCompSequence.isColimit
   intros
@@ -2937,8 +2983,13 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.homologyUnop.{u_1, v_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.homologyUnop.{u_1, v_1, u_2} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.homologyUnop
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.homologyOp.{u_1, v_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.homologyOp.{u_1, v_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.homologyOp
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.truncLE'XIsoCycles.{u_1, u_2, v_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.truncLE'XIsoCycles.{u_1, u_2, v_1, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.truncLE'XIsoCycles
   intros
   rfl
 
@@ -2946,6 +2997,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   delta _root_.TauCetiBridges.From9a422c5.goal.Ideal.instHasQuotient
   intros
   rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsAzumaya.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.IsAzumaya.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.IsAzumaya
+  intros
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.IsCyclotomicExtension.Rat.intermediateFieldEquivSubgroupChar.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.IsCyclotomicExtension.Rat.intermediateFieldEquivSubgroupChar.{u_1, u_2} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.IsCyclotomicExtension.Rat.intermediateFieldEquivSubgroupChar
@@ -3097,6 +3153,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.RingHom.liftOfSurjective.{u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfSurjective.{u_1, u_2, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.RingHom.liftOfSurjective
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.SSet.chainComplexFunctorObjCompMapIso.{w, v, v', u, u'} : _root_.TauCetiBridges.From9a422c5.goal.SSet.chainComplexFunctorObjCompMapIso.{w, v, v', u, u'} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.SSet.chainComplexFunctorObjCompMapIso
   intros
@@ -3136,6 +3197,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   delta _root_.TauCetiBridges.From9a422c5.goal.StalkSkyscraperPresheafAdjunctionAuxs.toSkyscraperPresheaf
   intros
   rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Subgroup.FiniteIndex.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.Subgroup.FiniteIndex.{u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Subgroup.FiniteIndex
+  intros
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Subgroup.IsComplement.leftQuotientEquiv.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.Subgroup.IsComplement.leftQuotientEquiv.{u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Subgroup.IsComplement.leftQuotientEquiv
@@ -3222,6 +3288,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.TruncatedWittVector.truncate.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.TruncatedWittVector.truncate.{u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.TruncatedWittVector.truncate
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.TwoSidedIdeal.rightModule.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.TwoSidedIdeal.rightModule.{u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.TwoSidedIdeal.rightModule
   intros
@@ -3237,8 +3308,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.WittVector.fromPadicInt : _root_.TauCetiBridges.From9a422c5.goal.WittVector.fromPadicInt := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.WittVector.fromPadicInt
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.commAlgCatEquivUnder.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.commAlgCatEquivUnder.{u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.commAlgCatEquivUnder
   intros
   rfl
 
@@ -3291,6 +3362,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   delta _root_.TauCetiBridges.From9a422c5.goal.AddGroup.instAddCommGroupAbelianization
   intros
   rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AddSubgroup.IsFiniteRelIndex.{u_3} : _root_.TauCetiBridges.From9a422c5.goal.AddSubgroup.IsFiniteRelIndex.{u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.AddSubgroup.IsFiniteRelIndex
+  intros
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Affine.Simplex.excenterWeights.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.Affine.Simplex.excenterWeights.{u_1, u_2} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Affine.Simplex.excenterWeights
@@ -3422,6 +3498,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CoxeterSystem.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.CoxeterSystem.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CoxeterSystem
+  intros
+  bridge_structure
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Group.instCommGroupAbelianization.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.Group.instCommGroupAbelianization.{u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Group.instCommGroupAbelianization
   intros
@@ -3429,6 +3510,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.extend.homologyData.{u_1, u_2, v_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.extend.homologyData.{u_1, u_2, v_1, u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.extend.homologyData
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.HomologicalComplex.homologyUnop.{u_1, v_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.homologyUnop.{u_1, v_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.HomologicalComplex.homologyUnop
   intros
   rfl
 
@@ -3632,6 +3718,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Subgroup.IsFiniteRelIndex.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.Subgroup.IsFiniteRelIndex.{u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Subgroup.IsFiniteRelIndex
+  intros
+  bridge_structure
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Subgroup.quotientEquivProdOfLE.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.Subgroup.quotientEquivProdOfLE.{u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Subgroup.quotientEquivProdOfLE
   intros
@@ -3682,8 +3773,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.WittVector.equiv : _root_.TauCetiBridges.From9a422c5.goal.WittVector.equiv := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.WittVector.equiv
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.WittVector.lift.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.WittVector.lift.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.WittVector.lift
   intros
   rfl
 
@@ -4057,6 +4148,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Ring.HasFiniteQuotients.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.Ring.HasFiniteQuotients.{u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Ring.HasFiniteQuotients
+  intros
+  bridge_structure
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.SSet.Truncated.HomotopyCategory.descOfTruncation.{u} : _root_.TauCetiBridges.From9a422c5.goal.SSet.Truncated.HomotopyCategory.descOfTruncation.{u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.SSet.Truncated.HomotopyCategory.descOfTruncation
   intros
@@ -4119,6 +4215,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Valuation.onQuotVal.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.Valuation.onQuotVal.{u_1, u_2} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Valuation.onQuotVal
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.WittVector.fromPadicInt : _root_.TauCetiBridges.From9a422c5.goal.WittVector.fromPadicInt := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.WittVector.fromPadicInt
   intros
   rfl
 
@@ -4307,38 +4408,13 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.lift.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.lift.{u, v} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.lift
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.of.{u} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.of.{u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.of
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeCommGroup.lift.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.FreeCommGroup.lift.{u, v} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.FreeCommGroup.lift
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeCommGroup.of.{u} : _root_.TauCetiBridges.From9a422c5.goal.FreeCommGroup.of.{u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.FreeCommGroup.of
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Group.Abelianization.equivOfComm.{u_3} : _root_.TauCetiBridges.From9a422c5.goal.Group.Abelianization.equivOfComm.{u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Group.Abelianization.equivOfComm
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Group.Abelianization.map.{u_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Group.Abelianization.map.{u_1, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.Group.Abelianization.map
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.GrpCat.abelianize.{u} : _root_.TauCetiBridges.From9a422c5.goal.GrpCat.abelianize.{u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.GrpCat.abelianize
   intros
   rfl
 
@@ -4512,6 +4588,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.WittVector.equiv : _root_.TauCetiBridges.From9a422c5.goal.WittVector.equiv := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.WittVector.equiv
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.groupCohomology.HInfRes.{u} : _root_.TauCetiBridges.From9a422c5.goal.groupCohomology.HInfRes.{u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.groupCohomology.HInfRes
   intros
@@ -4582,18 +4663,28 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.freeAddCommGroupEquivAdditive.{u} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.freeAddCommGroupEquivAdditive.{u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.freeAddCommGroupEquivAdditive
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.lift.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.lift.{u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.lift
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.map.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.map.{u, v} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.map
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeCommGroup.lift.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.FreeCommGroup.lift.{u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.FreeCommGroup.lift
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.toFinsupp.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.toFinsupp.{u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.toFinsupp
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Group.Abelianization.equivOfComm.{u_3} : _root_.TauCetiBridges.From9a422c5.goal.Group.Abelianization.equivOfComm.{u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Group.Abelianization.equivOfComm
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Group.Abelianization.map.{u_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Group.Abelianization.map.{u_1, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Group.Abelianization.map
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.GrpCat.abelianize.{u} : _root_.TauCetiBridges.From9a422c5.goal.GrpCat.abelianize.{u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.GrpCat.abelianize
   intros
   rfl
 
@@ -4647,11 +4738,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.MulEquiv.abelianizationCongr.{u_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.MulEquiv.abelianizationCongr.{u_1, u_3} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.MulEquiv.abelianizationCongr
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.PresentedGroup.coprodPresentations.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.PresentedGroup.coprodPresentations.{u_1, u_2} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.PresentedGroup.coprodPresentations
   intros
@@ -4684,11 +4770,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.zmodAddEquivOfGenerator.{u_2} : _root_.TauCetiBridges.From9a422c5.goal.zmodAddEquivOfGenerator.{u_2} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.zmodAddEquivOfGenerator
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AddCommGrpCat.free.{u} : _root_.TauCetiBridges.From9a422c5.goal.AddCommGrpCat.free.{u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.AddCommGrpCat.free
   intros
   rfl
 
@@ -4747,18 +4828,18 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.coeff.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.coeff.{u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.coeff
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.freeAddCommGroupEquivAdditive.{u} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.freeAddCommGroupEquivAdditive.{u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.freeAddCommGroupEquivAdditive
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.equivFinsupp.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.equivFinsupp.{u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.equivFinsupp
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.map.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.map.{u, v} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.map
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.support.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.support.{u_1} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.support
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.toFinsupp.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.toFinsupp.{u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.toFinsupp
   intros
   rfl
 
@@ -4799,6 +4880,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Matrix.ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed.{u_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.Matrix.ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed.{u_1, u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Matrix.ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.MulEquiv.abelianizationCongr.{u_1, u_3} : _root_.TauCetiBridges.From9a422c5.goal.MulEquiv.abelianizationCongr.{u_1, u_3} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.MulEquiv.abelianizationCongr
   intros
   rfl
 
@@ -4872,8 +4958,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AddCommGrpCat.adj.{u} : _root_.TauCetiBridges.From9a422c5.goal.AddCommGrpCat.adj.{u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.AddCommGrpCat.adj
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AddCommGrpCat.free.{u} : _root_.TauCetiBridges.From9a422c5.goal.AddCommGrpCat.free.{u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.AddCommGrpCat.free
   intros
   rfl
 
@@ -4912,11 +4998,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.shortComplex.{v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.shortComplex.{v, u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.shortComplex
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.InjectiveResolution.extEquivCohomologyClass.{w, v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.InjectiveResolution.extEquivCohomologyClass.{w, v, u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.InjectiveResolution.extEquivCohomologyClass
   intros
@@ -4929,11 +5010,6 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Sheaf.H.{w', w, v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.H.{w', w, v, u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.H
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Sheaf.cohomologyPresheafFunctor.{w', v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.cohomologyPresheafFunctor.{w', v, u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.cohomologyPresheafFunctor
   intros
   rfl
 
@@ -4952,8 +5028,18 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.basis.{u_5} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.basis.{u_5} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.basis
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.coeff.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.coeff.{u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.coeff
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.equivFinsupp.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.equivFinsupp.{u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.equivFinsupp
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.support.{u_1} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.support.{u_1} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.support
   intros
   rfl
 
@@ -5172,6 +5258,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.AddCommGrpCat.adj.{u} : _root_.TauCetiBridges.From9a422c5.goal.AddCommGrpCat.adj.{u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.AddCommGrpCat.adj
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.AdjoinRoot.instAlgebra.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.AdjoinRoot.instAlgebra.{u_1, u_2} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.AdjoinRoot.instAlgebra
   intros
@@ -5217,6 +5308,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.shortComplex.{v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.shortComplex.{v, u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.shortComplex
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.InjectiveResolution.extMk.{w, v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.InjectiveResolution.extMk.{w, v, u} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.InjectiveResolution.extMk
   intros
@@ -5247,8 +5343,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Sheaf.cohomologyPresheaf.{w', v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.cohomologyPresheaf.{w', v, u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.cohomologyPresheaf
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Sheaf.cohomologyPresheafFunctor.{w', v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.cohomologyPresheafFunctor.{w', v, u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.cohomologyPresheafFunctor
   intros
   rfl
 
@@ -5259,6 +5355,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.CochainComplex.HomComplex.homologyLinearEquiv.{v, u, u_1} : _root_.TauCetiBridges.From9a422c5.goal.CochainComplex.HomComplex.homologyLinearEquiv.{v, u, u_1} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.CochainComplex.HomComplex.homologyLinearEquiv
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.FreeAddCommGroup.basis.{u_5} : _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.basis.{u_5} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.FreeAddCommGroup.basis
   intros
   rfl
 
@@ -5326,6 +5427,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   delta _root_.TauCetiBridges.From9a422c5.goal.Module.IsTorsionBy.module
   intros
   rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Module.Relations.Solution.IsPresentation.{w₀, w₁, v, u} : _root_.TauCetiBridges.From9a422c5.goal.Module.Relations.Solution.IsPresentation.{w₀, w₁, v, u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Module.Relations.Solution.IsPresentation
+  intros
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.ModuleCat.cokernelIsColimit.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.ModuleCat.cokernelIsColimit.{u, v} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.ModuleCat.cokernelIsColimit
@@ -5532,8 +5638,8 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Sheaf.H'.{w', v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.H'.{w', v, u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.H'
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Sheaf.cohomologyPresheaf.{w', v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.cohomologyPresheaf.{w', v, u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.cohomologyPresheaf
   intros
   rfl
 
@@ -5792,18 +5898,13 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.fromBiprod.{w, v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.fromBiprod.{w, v, u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.fromBiprod
-  intros
-  rfl
-
-@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.toBiprod.{w, v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.toBiprod.{w, v, u} := by
-  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.toBiprod
-  intros
-  rfl
-
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.ProjectiveResolution.extIsoHomologyLinearYonedaObj.{v, u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ProjectiveResolution.extIsoHomologyLinearYonedaObj.{v, u_1, u_2} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.ProjectiveResolution.extIsoHomologyLinearYonedaObj
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Sheaf.H'.{w', v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.H'.{w', v, u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Sheaf.H'
   intros
   rfl
 
@@ -6027,6 +6128,16 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   intros
   rfl
 
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.fromBiprod.{w, v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.fromBiprod.{w, v, u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.fromBiprod
+  intros
+  rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.toBiprod.{w, v, u} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.toBiprod.{w, v, u} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.GrothendieckTopology.MayerVietorisSquare.toBiprod
+  intros
+  rfl
+
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.Field.Emb.{u, v} : _root_.TauCetiBridges.From9a422c5.goal.Field.Emb.{u, v} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.Field.Emb
   intros
@@ -6201,6 +6312,11 @@ bridge_import "TauCetiBridges/From9a422c5.json"
   delta _root_.TauCetiBridges.From9a422c5.goal.AdjoinRoot.tensorAlgEquiv
   intros
   rfl
+
+@[bridge] theorem TauCetiBridges.From9a422c5.bridge.Algebra.QuasiFinite.{u_1, u_2} : _root_.TauCetiBridges.From9a422c5.goal.Algebra.QuasiFinite.{u_1, u_2} := by
+  delta _root_.TauCetiBridges.From9a422c5.goal.Algebra.QuasiFinite
+  intros
+  bridge_structure
 
 @[bridge] theorem TauCetiBridges.From9a422c5.bridge.CategoryTheory.Abelian.SpectralObject.SpectralSequence.homologyIso'.{v_1, u_1, u_2, u_3} : _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Abelian.SpectralObject.SpectralSequence.homologyIso'.{v_1, u_1, u_2, u_3} := by
   delta _root_.TauCetiBridges.From9a422c5.goal.CategoryTheory.Abelian.SpectralObject.SpectralSequence.homologyIso'
