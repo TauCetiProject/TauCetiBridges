@@ -1,8 +1,9 @@
 name: Retry
 
 # A Build whose jobs failed only because their runner was lost (`The hosted runner lost communication with the
-# server`: the extraction's parts and their merge live at the edge of a runner's memory, build.yml) is run again,
-# its failed jobs only, twice at most. A job that failed for another reason is left failed: its log says why.
+# server`: the extraction's parts and their merge live at the edge of a runner's memory, build.yml), or because
+# Tau Ceti's public cache did not give its outputs (.github/actions/workspace), is run again, its failed jobs only,
+# twice at most. A job that failed for another reason is left failed: its log says why.
 # Runs after each Build that failed; a Build that Follow started to land its branch keeps its inputs when run again.
 
 on:
@@ -21,7 +22,7 @@ jobs:
       actions: write
       checks: read
     steps:
-      - name: Run the jobs that lost their runner again
+      - name: Run the jobs that lost their runner, or the cache, again
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
@@ -31,14 +32,15 @@ jobs:
           lost=0; other=0
           for job in $(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" \
               --jq '.jobs[] | select(.conclusion == "failure") | .id'); do
-            if gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' | grep -q 'lost communication with the server'; then
+            if gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' \
+                | grep -q -e 'lost communication with the server' -e 'could not be had from its public cache'; then
               lost=$((lost + 1))
             else
               other=$((other + 1))
             fi
           done
-          echo "attempt $ATTEMPT of run $RUN: $lost jobs lost their runner, $other failed otherwise"
+          echo "attempt $ATTEMPT of run $RUN: $lost jobs lost their runner or the cache, $other failed otherwise"
           if [ "$lost" -gt 0 ] && [ "$other" -eq 0 ]; then
             gh run rerun "$RUN" --failed -R "$GITHUB_REPOSITORY"
-            echo "::notice::Build $RUN: its $lost jobs that lost their runner are run again (attempt $((ATTEMPT + 1)))"
+            echo "::notice::Build $RUN: its $lost jobs that lost their runner or the cache are run again (attempt $((ATTEMPT + 1)))"
           fi
