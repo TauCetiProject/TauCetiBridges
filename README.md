@@ -60,6 +60,12 @@ on the subtree, is in `experiment/`. The first module for the whole library is `
 ## Verified and not
 
 Verified:
+- A move of the pin without a bump, landed by the Build of Follow's branch (2026-12-14):
+  [Follow](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49211382719) took five minutes, and
+  [its branch's Build](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/49212023906) moved main to
+  8122fed and published `dataset-8122feda8c02` (Tau Ceti 5979d7e). Under scripts/guard.sh the largest part took
+  42 minutes (38 without) with 7 GB of the runner's memory free at its peak, and the merge 15 minutes with 3 GB free
+  (1 GB without).
 - At the first bump, on GitHub (2026-12-13 and 14, "The first bump"): scripts/bump.py as one run in Follow's first
   job; the Build in parts of the module it made, on the whole library; the dataset, as the site's carrier read it;
   1,772 carries written to the site's store by the carrier App and passed by the site's Evidence check.
@@ -72,9 +78,7 @@ Verified:
 
 Not verified:
 - scripts/guard.sh's limit on a run that would otherwise lose its runner (it cannot be made to happen), and
-  retry.yml (it runs from main only).
-- Landing by the Build of Follow's branch (build.yml, `land`), and a Follow run that only moves the pin: written
-  after the first bump was landed by hand, and not run yet.
+  retry.yml (it runs from main only, after a Build that failed).
 - The module in `experiment/` with `import Mathlib`: it was compiled with the 838 Mathlib modules the subtree imports.
 
 ## The first bump (2026-12-12, Mathlib 9a422c5 → a7bad5a, Lean 4.37.0-rc1 → -rc2)
@@ -92,7 +96,12 @@ reasons, each mended on 2026-12-13:
    the Build of #5; the same part passed in four other Builds). Each part and the merge now run under
    scripts/guard.sh, in a cgroup whose `memory.high` is 4 GB below the runner's memory, so that it is the
    extraction that is slowed and swapped, not the runner's agent; and retry.yml runs the jobs that lost their
-   runner again, twice at most.
+   runner again, twice at most. The largest part's memory peaks while it computes `bridge.restored`: 8.5 GB in
+   use and 6 GB in swap.
+6. **Tau Ceti's cache behind Cloudflare** (2026-12-14, the Build that landed the next pin): the cache answered one
+   runner with Cloudflare's "Just a moment..." page, `lake cache get` failed, and the job went on, as written, to
+   build Tau Ceti from source: 64 minutes of it before it was stopped by hand and run again. The job now tries the
+   cache five times and then fails, and retry.yml runs it again.
 2. **Follow took the site's pin before its dataset existed**
    ([run](https://github.com/TauCetiProject/TauCetiBridges/actions/runs/48989382265), 2026-12-12 15:06):
    `release not found` for `dataset-c7c4564a2d2b`, which the site published at 19:44. The site moves its pin, then

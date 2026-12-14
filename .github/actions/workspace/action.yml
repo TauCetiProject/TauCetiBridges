@@ -16,16 +16,27 @@ runs:
         auto-config: false
         use-mathlib-cache: true
     # Tau Ceti's outputs from its public Lake cache (anonymous reads), as LeanMachineLearning/bridges takes them.
+    # Tried five times, then the job fails: without them Lake builds Tau Ceti from source, days of work for a
+    # runner, and until 2026-12-14 the job went on to do that. That night the cache's front (Cloudflare) answered
+    # one runner with its "Just a moment..." page instead of an artifact, and part 5 of a Build compiled Tau Ceti
+    # for 64 minutes before it was stopped by hand. `lake cache get` keeps what it has downloaded.
     - name: Tau Ceti's outputs, from its public cache
       shell: bash
       run: |
         cfg="$RUNNER_TEMP/lake-config.toml"
         printf '[[cache.service]]\nname = "tauceti-public"\nkind = "s3"\nartifactEndpoint = "%s"\nrevisionEndpoint = "%s"\n' \
           https://cache.taucetiproject.org/artifacts https://cache.taucetiproject.org/revisions > "$cfg"
-        LAKE_CONFIG="$cfg" LAKE_CACHE_DIR="$GITHUB_WORKSPACE/.lake/artifact-cache" \
-          lake cache get --package=TauCeti --service=tauceti-public --repo=TauCetiProject/TauCeti > "$RUNNER_TEMP/cache-get.log" 2>&1 \
-          || echo "::warning::Tau Ceti's outputs not found: it is built from source"
-        tail -3 "$RUNNER_TEMP/cache-get.log"
+        for attempt in 1 2 3 4 5; do
+          if LAKE_CONFIG="$cfg" LAKE_CACHE_DIR="$GITHUB_WORKSPACE/.lake/artifact-cache" \
+              lake cache get --package=TauCeti --service=tauceti-public --repo=TauCetiProject/TauCeti > "$RUNNER_TEMP/cache-get.log" 2>&1; then
+            tail -1 "$RUNNER_TEMP/cache-get.log"; exit 0
+          fi
+          echo "attempt $attempt: $(grep -m1 -i 'error' "$RUNNER_TEMP/cache-get.log" | cut -c1-200)"
+          grep -m1 -o '<title>[^<]*</title>' "$RUNNER_TEMP/cache-get.log" || true
+          sleep $((attempt * 30))
+        done
+        echo "::error::Tau Ceti's outputs could not be had from its public cache (cache.taucetiproject.org) in five attempts: not building Tau Ceti from source"
+        exit 1
     - name: Build
       shell: bash
       env:
