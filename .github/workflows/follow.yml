@@ -191,7 +191,10 @@ jobs:
           summary="$RUNNER_TEMP/follow/summary.json"
           if [ -z "$(git status --porcelain)" ]; then echo "nothing changed"; exit 0; fi
           branch="follow-${PIN:0:12}"
-          title="Tau Ceti ${PIN:0:12}$( [ -f "$summary" ] && echo ', with the bridges of its Mathlib bump')"
+          # (not `$( [ -f … ] && echo … )` inside the assignment: without a summary that fails, and `set -e` ends the
+          # step there, as it did at the first move of the pin without a bump, 2026-12-14)
+          title="Tau Ceti ${PIN:0:12}"
+          [ ! -f "$summary" ] || title="$title, with the bridges of its Mathlib bump"
           id=$(gh api "users/$BOT" --jq .id)
           git switch -c "$branch"
           git add -A
