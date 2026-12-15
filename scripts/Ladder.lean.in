@@ -14,7 +14,10 @@ what a bump of the whole library needs (1,259 goals on 2026-12-13, where the sub
 * the bridges of `BRIDGE_PROVEN` (a JSON list of `[bridge, of, old]`) are in the module already, and are
   rewritten with too: scripts/bump.py goes on so after Lean died on a goal;
 * a goal is rewritten with the bridges of the declarations its two versions mention (and their auxiliary
-  definitions do), not with every bridge proved so far: a thousand `try rw` a rung otherwise. -/
+  definitions do), not with every bridge proved so far: a thousand `try rw` a rung otherwise;
+* a structure's goal (`kind` `induct` in `BRIDGE_GOALS`: the same data, equivalent `Prop` fields, TrustAnnotations'
+  structure bridges) has the rungs of bridge-gen 0.5.0's ladder for it: `bridge_structure`, then each direction by
+  `grind`. -/
 
 set_option maxHeartbeats 400000
 set_option Elab.async false
@@ -54,13 +57,19 @@ def rungs (old new : Name) (oldAux newAux bridges : Array Name) : Array (String 
         String.join (bridges.toList.map fun b => s!"\n  all_goals (try rw [{root b}])") ++
         s!"\n  all_goals (try rfl)\n  all_goals (first | {closeWith})")])
 
+/-- The rungs for a structure's goal, `(old Prop fields) ↔ (new Prop fields)` once its parameters and
+data are introduced (bridge-gen 0.5.0's). -/
+def structureRungs : Array (String × String) :=
+  #[("bridge_structure", "bridge_structure"),
+    ("each direction by grind", "constructor <;> intro h <;> grind")]
+
 elab "bridge_ladder" : command => do
   let goalsText ← IO.FS.readFile (← IO.getEnv "BRIDGE_GOALS").get!
-  let goals : Array (String × String × String × String) ← IO.ofExcept (do
+  let goals : Array (String × String × String × String × String) ← IO.ofExcept (do
     let j ← Json.parse goalsText
     (← j.getArr?).mapM fun g => do
       return (← g.getObjValAs? String "goal", ← g.getObjValAs? String "old", ← g.getObjValAs? String "of",
-        ← g.getObjValAs? String "bridge"))
+        ← g.getObjValAs? String "bridge", (g.getObjValAs? String "kind").toOption.getD "defn"))
   let out ← IO.FS.Handle.mk (← IO.getEnv "BRIDGE_OUT").get! .write
   let env0 ← getEnv
   let seconds := ((← IO.getEnv "BRIDGE_SECONDS").bind (·.toNat?)).getD 1000000
@@ -75,7 +84,7 @@ elab "bridge_ladder" : command => do
       if a.size == 3 && (env0.contains a[0]!.toName) then some (a[0]!.toName, a[1]!.toName, a[2]!.toName) else none
   let mut k := 0
   let mut done := 0
-  for (goalS, oldS, ofS, bridgeS) in goals do
+  for (goalS, oldS, ofS, bridgeS, kind) in goals do
     let goal := goalS.toName
     -- no goal: the declaration is not in this version (said, so that the goal Lean dies on is the first unsaid)
     let some ginfo := (← getEnv).find? goal
@@ -93,7 +102,8 @@ elab "bridge_ladder" : command => do
     let bridges := proven.filterMap fun (b, n, o) => if used.contains n || used.contains o then some b else none
     let mut proved : Option String := none
     let mut attempts : Array Json := #[]
-    for (label, tac) in rungs oldS.toName ofS.toName oldAux newAux bridges do
+    let ladder := if kind == "induct" then structureRungs else rungs oldS.toName ofS.toName oldAux newAux bridges
+    for (label, tac) in ladder do
       k := k + 1
       let body := s!" := by\n  delta {root goal}\n  intros\n  {tac}"
       let src := s!"theorem {bridgeName.getPrefix}.try_{k}{univs} : {root goal}{univs}{body}"

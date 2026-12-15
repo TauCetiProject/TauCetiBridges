@@ -9,8 +9,10 @@ name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
 rev = "844a816956a453f61f7275f80c1c70fd396a822f"
 
-# bridge_import, @[bridge] and @[bridge_refuted]: dependency-free, one commit per Lean toolchain
-# (c332694: Lean 4.37.0-rc1; a43659d: 4.37.0-rc2).
+# bridge_import, @[bridge] and @[bridge_refuted]: dependency-free, one commit per Lean toolchain. 7f074e7 is main on
+# 2026-12-14, for Lean 4.37.0-rc2: structure bridges (bridge_import rebuilds a structure as an inductive type OLD.S,
+# its goal the same data with equivalent Prop fields; bridge_structure), and goals that cannot be stated left out
+# with a warning (annotations#1). No tag holds them yet; for 4.37.0-rc1 they are on the branch lean-v4.37.0-rc1.
 [[require]]
 name = "TrustAnnotations"
 git = "https://github.com/LeanTrustBuilders/annotations"

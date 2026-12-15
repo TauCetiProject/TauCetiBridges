@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""The bridges of one Mathlib bump of Tau Ceti: bridge-gen's cone and proof ladder (bridge-gen 0.2.3), with the
+"""The bridges of one Mathlib bump of Tau Ceti: bridge-gen's cone and proof ladder (bridge-gen 0.5.0), with the
 changes Tau Ceti needs, 1 to 5 measured on the Coalgebra subtree on 2026-12-08 (README, "Measured"), and 2, 3, 6
-and 7 on the whole library's bump of 2026-12-12 (README, "The first bump"):
+and 7 on the whole library's bump of 2026-12-12 (README, "The first bump"). Since 2026-12-14 three of them are
+upstream's and are called there: 2 (bridge-gen#1 and #3, in 0.5.0), 3 (annotations#1, on TrustAnnotations' main)
+and 6 (extractor#5, trust-extract 0.20.1); and 8, structure bridges, is upstream's too (LeanTrustBuilders/bridge-gen#2):
 
 1. **Roots from meaning, not only from rewrites.** evidence-core's `bridges.roots` lists the upstream declarations
    whose *local* hash changed among those the library's declarations use directly. A dataset of Tau Ceti stops at
@@ -10,18 +12,16 @@ and 7 on the whole library's bump of 2026-12-12 (README, "The first bump"):
    underneath, is a root; the cone descends from it to what was rewritten, and goals_of states a goal for each
    definition on the way. Forward step of the subtree: 14 frontier roots by local hash, 41 rewritten declarations
    underneath the stale declarations.
-2. **Blocked roots first.** A root whose cone holds a changed structure, class, inductive type or opaque constant can
-   never be bridged: bridge_import rebuilds definitions and theorems only. bridge-gen finds those roots only after
-   the cone settled, and with `Distrib` rewritten (mathlib4#46710) the cone of 97 roots had not settled after its 12
-   rounds (297 s): each theorem in it brings its proof, which brings more. Round 1 (statements and values, no proofs)
-   already shows which roots are blocked (68 of the 97); the cone of the other 29 settled in 6 rounds (112 s).
-   A proof brought in by a later round can reach a rewritten class too: the roots found blocked are left out after
-   every round (`settle`: of the whole library's 5,615 roots, 4,438 in round 1 and 192 in rounds 2 to 6).
-3. **Goals that cannot be stated are left out.** A goal is `∀ args, OLD.c args = c args` over the *new* version's
-   arguments; when Mathlib reordered or changed them, it does not typecheck, and bridge_import fails the whole
-   module. Each goal that does not elaborate is dropped and reported (19 of 41 at 048fffa → 9a422c5: the cokernel
-   API's arguments were reordered). They are found by one run of Lean that rebuilds the cone once and tries every
-   goal (scripts/Goals.lean.in: 38 s for 1,259 goals), not by a module per goal (40 s each).
+2. **Blocked roots first** (bridge-gen 0.5.0's `cone.compute`, #1 and #3). A root whose cone holds a changed
+   inductive type or opaque constant, or a changed structure other than itself, can never be bridged. With
+   `Distrib` rewritten (mathlib4#46710) the cone of 97 roots had not settled after its 12 rounds: each theorem in it
+   brings its proof, which brings more. The roots found blocked are left out after every round (of the whole
+   library's 5,615 roots at the bump of 2026-12-12, 4,438 in round 1 and 192 in rounds 2 to 6).
+3. **Goals that cannot be stated are left out** (TrustAnnotations' `bridge_import`, annotations#1). A goal is
+   `∀ args, OLD.c args = c args` over the *new* version's arguments; when Mathlib reordered or changed them, it does
+   not typecheck, and bridge_import leaves it out with a warning (`no goal for …`), as it does a structure goal
+   whose two versions do not have the same data. bump.py reads those warnings from the module's build
+   (`left_out`) for the summary.
 4. **Proofs from mathlib-bridges.** For each goal the ladder leaves open, the proof LeanTrustBuilders/mathlib-bridges
    has for a goal on the same declaration, with the namespace renamed, is tried (6 of the 9 left open at
    048fffa → 9a422c5 built).
@@ -39,11 +39,20 @@ and 7 on the whole library's bump of 2026-12-12 (README, "The first bump"):
    `Mathlib.Analysis.Calculus.TangentCone.Deriv` and Tau Ceti in `TauCeti.Analysis.Calculus.TangentCone.Basic`: every
    part of the extraction failed with `environment already contains`); the module's 1,142 modules do not bring it.
    A clash left after narrowing stops the run: Tau Ceti has to rename.
-6. **The cone file in chunks.** `trust-extract bridge-export` (0.18.3) is quadratic in the cone's expression nodes;
-   the cone is exported 150 constants at a time and the files merged (`export_cone`): the same file.
+6. **The cone file in one run** (trust-extract 0.20.1's `bridge-export`, linear in the cone's expression nodes:
+   extractor#5). 0.18.3 took time quadratic in them, and the cone was exported 150 constants at a time and merged;
+   a merge of that kind does not know the structures' constructors, which 0.20 exports.
 7. **A ladder that ends.** scripts/Ladder.lean.in is bridge-gen's ladder with a time limit (`--ladder-minutes`,
    the goals left are open), its results written as they come, the rewrites limited to the bridges a goal's
-   declaration mentions, and a restart after a goal Lean dies on (`ladder`).
+   declaration mentions, and a restart after a goal Lean dies on (`ladder`). bridge-gen 0.5.0's ladder (#4) has the
+   time limit and keeps what it proved, but neither of the other two.
+8. **Structure bridges.** A rewritten structure that is a root, whose two versions have the same data fields
+   (`Distrib`, re-bundled by mathlib4#46710), is rebuilt as an inductive type `OLD.S` with its constructor and
+   recursor (bridge-gen 0.5.0, TrustAnnotations' main, trust-extract 0.20's `bridge-export`), and its goal, the same
+   data with equivalent `Prop` fields, is tried by `bridge_structure`, then each direction by `grind`. A declaration
+   resting on it gets its old hash back with the relation `up-to` (`bridge.restored/2`). A structure whose data
+   changed gets no goal, and one whose axioms changed (`ConditionallyCompleteLattice`, given one by
+   mathlib4#35674: `sSup ∅ = ⊥` where there is a bottom) an unprovable one; what rests on either stays stale.
 
   python3 scripts/bump.py --old-dataset DIR --new-dataset DIR --old-workspace DIR --new-workspace DIR \\
       --old-extractor BIN --new-extractor BIN --old-rev SHA [--import Mathlib] [--narrow-imports] [--mathlib-bridges DIR] \\
@@ -54,8 +63,8 @@ pin (one hash rule). `--old-workspace`: a workspace requiring only Mathlib at th
 (bridge_gen.bump.old_workspace). `--new-workspace`: this repository, moved to the new Mathlib, with Mathlib's cache
 and TrustAnnotations built. Both extractors must hash by the same rule. It writes <Modules>/From<old7>.{json,lean},
 removes the previous module, imports the new one from <Modules>.lean, and writes the summary (`--summary`): roots,
-blocked roots with what blocks them, goals dropped for a changed signature, goals proved (and how), goals open
-(scripts/summary.py prints it in a few lines). It says what it is doing as it goes. Exit 1 when the module does
+blocked roots with what blocks them, goals dropped for a changed signature (and structures whose data changed),
+goals proved (and how), goals open (scripts/summary.py prints it in a few lines). It says what it is doing as it goes. Exit 1 when the module does
 not build.
 """
 from __future__ import annotations
@@ -68,13 +77,10 @@ import subprocess
 import sys
 import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 #: The packages whose declarations get bridges: what the library rests on, not the library.
 PACKAGES = frozenset({"mathlib", "lean4", "batteries"})
-#: The kinds bridge_import rebuilds (trust-extract bridge-closure's kinds).
-REBUILDABLE = ("defn", "thm")
 #: Modules of Lean's own implementation: a declaration resting on them is a metaprogram, not mathematics.
 LEAN_IMPLEMENTATION = ("Lean.",)
 
@@ -151,136 +157,58 @@ def roots(old, new, packages=PACKAGES) -> list[str]:
     return sorted(out)
 
 
-def reach(x: dict, changed, root: str) -> set[str]:
-    """What a root needs rebuilt: the changed constants of the old closure ``x`` it reaches through changed ones."""
-    seen, todo = set(), [root]
-    while todo:
-        n = todo.pop()
-        if n in seen or n not in x or not changed(n):
-            continue
-        seen.add(n)
-        todo += x[n]["refs"]
-    return seen
-
-
 def settle(old_side, new_side, rs: list[str], work: Path, max_rounds: int = 60):
     """The cone of the roots that can be bridged, the roots kept, and for each other root the changed constants in
-    its reach that bridge_import cannot rebuild (structures, classes, inductive types, opaque constants).
-
-    bridge-gen's rounds (bridge_gen.cone.compute: `bridge-closure` on the old version with the proofs of the
-    theorems found so far, `bridge-hashes` on the new one, until no new theorem's proof is needed), with one change:
-    **after every round the roots found blocked are left out**, so that their theorems' proofs are not followed.
-    Round 1 has no proofs (statements and values only) and already shows most of the blocked roots; a proof brought
-    in by a later round can reach a rewritten class too, and blocks its roots then. Without this the cone of the
-    whole library's roots at the bump of 2026-12-12 (5,615 roots, 4,438 blocked in round 1) was still growing by
-    250 constants a round after 16 rounds, past 38,000. ``*_side`` are bridge_gen.cone.Side."""
-    from bridge_gen.cone import Cone, is_tactic
-    work.mkdir(parents=True, exist_ok=True)
-    keep, blocked, proofs = list(rs), {}, []
-    for k in range(1, max_rounds + 1):
-        (work / "roots.json").write_text(json.dumps(keep))
-        (work / "proofs.json").write_text(json.dumps(proofs))
-        old_side.call("bridge-closure", ["--names", str(work / "roots.json"), "--proofs", str(work / "proofs.json"),
-                                         "--out", str(work / f"old-{k}.json")])
-        x = json.loads((work / f"old-{k}.json").read_text())
-        (work / f"names-{k}.json").write_text(json.dumps(sorted(x)))
-        new_side.call("bridge-hashes", ["--names", str(work / f"names-{k}.json"), "--out", str(work / f"new-{k}.json")])
-        y = json.loads((work / f"new-{k}.json").read_text())
-
-        def changed(n: str) -> bool:
-            return not (is_tactic(n) and n in y) and (n not in y or y[n]["hash"] != x[n]["hash"])
-
-        names, still = set(), []
-        for r in keep:
-            s = reach(x, changed, r)
-            bad = sorted(n for n in s if x[n]["kind"] not in REBUILDABLE)
-            if bad:
-                blocked[r] = bad
-            else:
-                still.append(r)
-                names |= s
-        theorems = sorted(n for n in names if x[n]["kind"] == "thm")
-        log(f"cone, round {k}: {len(x)} constants in the old closure, {len(names)} to rebuild ({len(theorems)} theorems), "
-            f"{len(still)} roots kept, {len(keep) - len(still)} more blocked")
-        if len(still) == len(keep) and set(theorems) <= set(proofs):
-            return Cone(sorted(names), theorems, k, x), still, blocked
-        keep, proofs = still, sorted(set(theorems))
-        if not keep:
-            return Cone([], [], k, x), [], blocked
-    raise RuntimeError(f"the cone did not settle in {max_rounds} rounds")
+    its reach that bridge_import cannot rebuild: bridge-gen 0.5.0's rounds (`cone.compute`, which leaves out the
+    roots found blocked after every round), then `cone.restrict`. A structure that is a root is rebuildable with its
+    constructor and recursor (structure bridges); another changed structure, an inductive type or an opaque constant
+    in a root's reach blocks it. ``*_side`` are bridge_gen.cone.Side."""
+    from bridge_gen import cone as C
+    c = C.compute(old_side, new_side, rs, work, max_rounds)
+    c, kept, blocked = C.restrict(c, rs)
+    structures = sum(1 for r in kept if c.old.get(r, {}).get("structure"))
+    log(f"cone: {c.rounds} rounds, {len(c.names)} constants to rebuild ({len(c.theorems)} theorems), {len(kept)} roots "
+        f"kept ({structures} of them structures), {len(blocked)} blocked")
+    return c, kept, blocked
 
 
-#: In a cone file's expression node, by its tag, the positions that are indices of earlier expression nodes.
-EXPR_CHILDREN = {"app": (1, 2), "lam": (3, 4), "pi": (3, 4), "let": (2, 3, 4), "alias": (1,), "proj": (3,)}
-#: The same for a level node.
-LEVEL_CHILDREN = {"succ": (1,), "max": (1, 2), "imax": (1, 2)}
+def order_by_constructor(cone: dict) -> list[str]:
+    """Gives each structure of a cone file, as its `value`, its constructor's type, and returns the structures whose
+    constructor mentions cone constants their type does not. TrustAnnotations' `bridge_import` (7f074e7) adds an old
+    copy once the cone constants its type and value mention are added, and adds a structure with its constructor at
+    once: one whose constructor mentions a cone constant its type does not (`AddSubgroup.FiniteIndex`, whose field is
+    about `AddSubgroup.index`) could come first, and the kernel refused its constructor (`unknown constant
+    ….OLD.AddSubgroup.index`, Follow's run of 2026-12-14 on the bump of 2026-12-12, 33 structures). It rebuilds an
+    inductive type from its type and constructor and reads no value for it, so the value only orders it."""
+    names = {".".join(map(str, c["name"])) for c in cone["consts"]}
+    mentions: list[frozenset] = []
+    kids = {"app": (1, 2), "lam": (3, 4), "pi": (3, 4), "let": (2, 3, 4), "alias": (1,), "proj": (3,)}
+    for e in cone["exprs"]:
+        here = set()
+        if e[0] in ("const", "proj"):
+            here.add(".".join(map(str, e[1])))
+        for k in kids.get(e[0], ()):
+            here |= mentions[e[k]]
+        mentions.append(frozenset(here))
+    out = []
+    for c in cone["consts"]:
+        if c.get("kind") != "induct" or "ctor" not in c:
+            continue
+        name, ctor = ".".join(map(str, c["name"])), ".".join(map(str, c["ctor"]["name"]))
+        if (mentions[c["ctor"]["type"]] - mentions[c["type"]] - {name, ctor, name + ".rec"}) & names:
+            out.append(name)
+        c["value"] = c["ctor"]["type"]
+    return sorted(out)
 
 
-def merge_cones(parts: list[dict]) -> dict:
-    """One cone file from cone files of disjoint sets of constants of one old version (same namespace, hasher and
-    `from`): their levels and expressions in one numbering, each node once, the constants in the parts' order.
-    Each part numbers its own nodes from 0, a node referring only to earlier ones."""
-    levels, level_of, exprs, expr_of, consts = [], {}, [], {}, []
-    for part in parts:
-        lmap = []
-        for node in part["levels"]:
-            node = list(node)
-            for k in LEVEL_CHILDREN.get(node[0], ()):
-                node[k] = lmap[node[k]]
-            key = json.dumps(node, separators=(",", ":"))
-            if key not in level_of:
-                level_of[key] = len(levels)
-                levels.append(node)
-            lmap.append(level_of[key])
-        emap = []
-        for node in part["exprs"]:
-            node = list(node)
-            if node[0] == "sort":
-                node[1] = lmap[node[1]]
-            elif node[0] == "const":
-                node[2] = [lmap[i] for i in node[2]]
-            for k in EXPR_CHILDREN.get(node[0], ()):
-                node[k] = emap[node[k]]
-            key = json.dumps(node, separators=(",", ":"))
-            if key not in expr_of:
-                expr_of[key] = len(exprs)
-                exprs.append(node)
-            emap.append(expr_of[key])
-        for c in part["consts"]:
-            c = dict(c)
-            for k in ("type", "value"):
-                if k in c:
-                    c[k] = emap[c[k]]
-            consts.append(c)
-    return {**{k: v for k, v in parts[0].items() if k not in ("levels", "exprs", "consts")},
-            "levels": levels, "exprs": exprs, "consts": consts}
+#: A goal bridge_import leaves out, with its warning: `no goal for <name>: <why>` (TrustAnnotations' main).
+LEFT_OUT = re.compile(r"no goal for (\S+): (its old and new versions have different types|its old and new versions do not "
+                      r"have the same data|it is not in this version)")
 
 
-def export_cone(old_side, names: list[str], goals: list[str], module: str, library: str, commit: str, out: Path,
-                work: Path, chunk: int = 150, jobs: int = 2) -> None:
-    """The cone file of ``names`` with ``goals`` marked, as `trust-extract bridge-export` writes it, made
-    ``chunk`` constants at a time (``jobs`` runs at once, each importing the old Mathlib: 5 GB) and merged.
-
-    One run for the whole cone takes time quadratic in the cone's size: trust-extract 0.18.3 copies its array of
-    expression nodes at every node it adds (`TrustExtractor.Bridge.encExpr`). 100 theorems of 100,000 nodes took 24
-    seconds over the import, the 4,569 constants of the bump of 2026-12-12 more than 40 minutes on a fast machine;
-    in chunks they take a few seconds each. The nodes shared between chunks are shared again by the merge."""
-    work.mkdir(parents=True, exist_ok=True)
-    (work / "goals.json").write_text(json.dumps(goals))
-    slices = [names[i:i + chunk] for i in range(0, len(names), chunk)]
-
-    def one(k: int) -> dict:
-        (work / f"names-{k}.json").write_text(json.dumps(slices[k]))
-        old_side.call("bridge-export", ["--names", str(work / f"names-{k}.json"), "--goals", str(work / "goals.json"),
-                                        "--namespace", module, "--from-library", library, "--from-commit", commit,
-                                        "--out", str(work / f"cone-{k}.json")])
-        part = json.loads((work / f"cone-{k}.json").read_text())
-        (work / f"cone-{k}.json").unlink()
-        return part
-
-    with ThreadPoolExecutor(jobs) as ex:
-        parts = list(ex.map(one, range(len(slices))))
-    out.write_text(json.dumps(merge_cones(parts), separators=(",", ":")))
+def left_out(build_log: str) -> dict[str, str]:
+    """The goals bridge_import left out, by declaration, each with why (its warning), from a build's log."""
+    return {m.group(1): m.group(2) for m in LEFT_OUT.finditer(build_log)}
 
 
 def goal_names(cone: dict) -> list[str]:
@@ -294,64 +222,6 @@ def with_goals(cone: dict, keep: set[str]) -> dict:
         if c.get("goal"):
             c["goal"] = ".".join(map(str, c["name"])) in keep
     return out
-
-
-def lake_lean(ws: Path, file: Path, env: dict | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(["lake", "env", "lean", str(file)], cwd=ws, capture_output=True, text=True, env=env)
-
-
-def unstatable_in_one_run(ws: Path, cone: dict, imports: list[str], work: Path, run=lake_lean) -> dict[str, str] | None:
-    """The goals bridge_import cannot state, each with Lean's error, found by one run of Lean
-    (scripts/Goals.lean.in: the old versions rebuilt once, then every goal tried). None when that run did not
-    give its answer."""
-    work.mkdir(parents=True, exist_ok=True)
-    marked = [c for c in cone["consts"] if c.get("goal")]
-    (work / "cone.json").write_text(json.dumps(with_goals(cone, set())))
-    (work / "goals.json").write_text(json.dumps([{"name": c["name"], "kind": c["kind"]} for c in marked]))
-    template = (Path(__file__).resolve().parent / "Goals.lean.in").read_text()
-    (work / "Goals.lean").write_text(template.replace("{{IMPORTS}}", "\n".join(f"import {m}" for m in imports))
-                                     .replace("{{CONE}}", str((work / "cone.json").resolve())))
-    out = work / "unstatable.json"
-    out.unlink(missing_ok=True)
-    env = dict(os.environ, BRIDGE_GOALS=str(work / "goals.json"), BRIDGE_OUT=str(out), BRIDGE_NAMESPACE=cone["namespace"])
-    r = run(ws, work / "Goals.lean", env)
-    if not out.exists():
-        print((r.stdout + r.stderr)[-3000:], file=sys.stderr)
-        return None
-    return {".".join(map(str, marked[k]["name"])): err for k, err in json.loads(out.read_text())}
-
-
-def unstatable(ws: Path, cone_file: Path, imports: list[str], work: Path, jobs: int = 4, run=lake_lean) -> dict[str, str]:
-    """The goals bridge_import cannot state (an old and a new version of different types), with Lean's first error.
-    In one run of Lean (unstatable_in_one_run); should that run fail, all goals in one module, and if that fails
-    each goal in a module of its own, ``jobs`` at a time: hours for a thousand goals. Unmarks them in the cone file."""
-    from bridge_gen import module as M
-    cone = json.loads(cone_file.read_text())
-    goals = goal_names(cone)
-    found = unstatable_in_one_run(ws, cone, imports, work / "one-run", run)
-    if found is not None:
-        cone_file.write_text(json.dumps(with_goals(cone, set(goals) - set(found))))
-        return found
-    print(f"::warning::the goals could not be checked in one run: {len(goals)} goals, one module each", flush=True)
-
-    def attempt(tag: str, keep: set[str]) -> tuple[bool, str]:
-        d = work / tag
-        d.mkdir(parents=True, exist_ok=True)
-        (d / "cone.json").write_text(json.dumps(with_goals(cone, keep)))
-        M.write(d / "G.lean", imports, str((d / "cone.json").resolve()), [])
-        r = run(ws, d / "G.lean", None)
-        text = (r.stdout + r.stderr).strip()
-        return r.returncode == 0, text.split("error:", 1)[-1].strip().splitlines()[0][:200] if r.returncode else ""
-
-    ok, _ = attempt("all", set(goals))
-    bad: dict[str, str] = {}
-    if not ok:
-        with ThreadPoolExecutor(jobs) as ex:
-            for g, (fine, err) in zip(goals, ex.map(lambda k: attempt(f"goal-{k}", {goals[k]}), range(len(goals)))):
-                if not fine:
-                    bad[g] = err
-    cone_file.write_text(json.dumps(with_goals(cone, set(goals) - set(bad))))
-    return bad
 
 
 def ported(mathlib_bridges: Path | None, namespace: str, of: str) -> str | None:
@@ -406,11 +276,67 @@ def clashes(ws: Path, module: str, project: set[str], out: Path) -> dict[str, st
     return found
 
 
-def build(ws: Path, module: str) -> bool:
+def build_log(ws: Path, module: str) -> tuple[bool, str]:
+    """Builds ``module``: whether it built, and Lake's output (its warnings among it). On a failure, its errors are
+    printed first (the end of Lake's output is mostly linters' warnings)."""
     r = subprocess.run(["lake", "build", module], cwd=ws, capture_output=True, text=True)
     if r.returncode:
-        print(r.stdout[-3000:], r.stderr[-2000:], file=sys.stderr)
-    return r.returncode == 0
+        errors = [line for line in (r.stdout + r.stderr).splitlines() if "error" in line][:40]
+        print("\n".join(errors), r.stdout[-3000:], r.stderr[-2000:], sep="\n", file=sys.stderr)
+    return r.returncode == 0, r.stdout + r.stderr
+
+
+#: An error Lake reports at a line of a bridges module.
+ERROR_AT = re.compile(r"error: \S*?From\w+\.lean:(\d+):\d+:")
+
+
+def failing(text: str, module_text: str, proved: list[str]) -> set[str]:
+    """The bridges of ``proved`` (as written into ``module_text`` by bridge-gen's `module.write`) at whose lines the
+    build's log ``text`` reports an error; empty when an error is elsewhere (the header, bridge_import)."""
+    spans = []
+    for t in proved:
+        start = module_text.find(t)
+        if start >= 0:
+            first = module_text.count("\n", 0, start) + 1
+            spans.append((first, first + t.count("\n"), t))
+    out = set()
+    for m in ERROR_AT.finditer(text):
+        line = int(m.group(1))
+        hit = next((t for a, b, t in spans if a <= line <= b), None)
+        if hit is None:
+            return set()
+        out.add(hit)
+    return out
+
+
+def narrowed(ws: Path, module: str, lean_file: Path, imports: list[str], cone_rel: str, proved: list[str],
+             attempts: int = 4) -> tuple[list[str], list[str]] | None:
+    """The bridges that build with ``imports`` (the modules that declare what the module uses), and those that do not.
+    A proof found with all of Mathlib imported can need more than its term mentions (a tactic's lemmas, an instance
+    found another way): such bridges are dropped, and the module is built again, ``attempts`` times at most. None when
+    an error is not at a bridge."""
+    keep, lost = list(proved), []
+    for _ in range(attempts):
+        write_module(lean_file, imports, cone_rel, keep)
+        ok, text = build_log(ws, module)
+        if ok:
+            return keep, lost
+        bad = failing(text, lean_file.read_text(), keep)
+        if not bad:
+            return None
+        lost += [t for t in keep if t in bad]
+        keep = [t for t in keep if t not in bad]
+        log(f"{len(bad)} bridges do not build with the narrowed imports: dropped")
+    return None
+
+
+def write_module(lean_file: Path, imports: list[str], cone_rel: str, proved: list[str]) -> None:
+    from bridge_gen import module as M
+    M.write(lean_file, imports, cone_rel, proved)
+
+
+def build(ws: Path, module: str) -> bool:
+    return build_log(ws, module)[0]
 
 
 def lake_lean_live(ws: Path, file: Path, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -524,15 +450,24 @@ def main(argv: list[str] | None = None) -> int:
     cone_file = (ws / cone_rel).resolve()
     goals = C.goals_of(c, kept)
     log(f"the cone: {len(c.names)} constants ({len(c.theorems)} theorems, with their proofs), {len(goals)} goals; writing it")
-    export_cone(old, c.names, goals, module, "mathlib", a.old_rev, cone_file, work / "export", jobs=min(a.jobs, 2))
-    log(f"{cone_rel}: {cone_file.stat().st_size / 1e6:.1f} MB")
+    (work / "export").mkdir(parents=True, exist_ok=True)
+    C.export(old, c, goals, module, "mathlib", a.old_rev, cone_file, work / "export")
+    cone = json.loads(cone_file.read_text())
+    summary["ordered_by_constructor"] = order_by_constructor(cone)
+    cone_file.write_text(json.dumps(cone, separators=(",", ":")))
+    log(f"{cone_rel}: {cone_file.stat().st_size / 1e6:.1f} MB; {len(summary['ordered_by_constructor'])} structures "
+        "ordered by what their constructor mentions")
     replace_modules(ws, a.modules, short)
-    dropped = unstatable(ws, cone_file, imports, work / "goals", a.jobs)
-    log(f"{len(dropped)} goals cannot be stated (the declaration's arguments changed)")
     lean_file = ws / f"{a.modules}/From{short}.lean"
     M.write(lean_file, imports, cone_rel, [])
-    if not build(ws, module):
+    ok, text = build_log(ws, module)
+    if not ok:
         return done(1)
+    gone = left_out(text)
+    dropped = {n: why for n, why in gone.items() if "different types" in why}
+    data_changed = sorted(n for n, why in gone.items() if "same data" in why)
+    log(f"{len(dropped)} goals cannot be stated (the declaration's arguments changed); {len(data_changed)} structures "
+        "whose data changed have no goal")
     log(f"{module} builds, without bridges yet; the ladder, for at most {a.ladder_minutes:g} minutes")
     order = M.goal_order(cone_file)
     def rebuild(theorems: list[str]) -> bool:
@@ -566,11 +501,15 @@ def main(argv: list[str] | None = None) -> int:
         log(f"{len(clash)} names of Tau Ceti's come with {', '.join(imports)}: " +
             ", ".join(f"{n} ({m})" for n, m in sorted(clash.items())[:10]) + "; the imports are narrowed")
     narrow = used_modules(ws, module, work / "imports.json") if a.narrow_imports or clash else None
+    lost: list[str] = []
+    got = narrowed(ws, module, lean_file, narrow, cone_rel, proved) if narrow else None
     if narrow:
-        M.write(lean_file, narrow, cone_rel, proved)
-        if build(ws, module):
+        if got is not None:
+            proved, lost = got
             summary["imports"] = narrow
-            log(f"{module} builds with the {len(narrow)} modules that declare what it uses")
+            summary["lost_with_narrowed_imports"] = sorted(x["of"] for x in results if x["theorem"] in set(lost))
+            log(f"{module} builds with the {len(narrow)} modules that declare what it uses"
+                + (f", without {len(lost)} bridges that need more" if lost else ""))
             if clash:
                 clash = clashes(ws, module, project, work / "names.txt")
         else:
@@ -584,10 +523,14 @@ def main(argv: list[str] | None = None) -> int:
               "imported together and no dataset can be extracted: " + ", ".join(f"{n} ({m})" for n, m in sorted(clash.items())[:20])
               + ". Tau Ceti has to rename or remove them.", flush=True)
         return done(1)
+    results = [{**x, "theorem": None} if x["theorem"] in set(lost) else x for x in results]
     by_ladder = {x["of"]: next(t["rung"] for t in x["attempts"] if t["error"] is None) for x in results if x["theorem"]}
     stated = {x["of"] for x in results}
     crashed = sorted(x["of"] for x in results if x.get("crashed"))
-    summary.update(crashed=crashed, module=module, cone=cone_rel, constants=len(c.names), rounds=c.rounds, signature_changed=dropped,
+    structures = sorted(g for g in goals if c.old.get(g, {}).get("structure"))
+    summary.update(structures={"goals": structures, "data_changed": data_changed,
+                               "proved": sorted(x["of"] for x in results if x["theorem"] and x["of"] in structures)},
+                   crashed=crashed, module=module, cone=cone_rel, constants=len(c.names), rounds=c.rounds, signature_changed=dropped,
                    not_in_new_version=sorted(set(goal_names(json.loads(cone_file.read_text()))) - stated),
                    proved=by_ladder, ported=sorted(ports), ladder_stopped=untried,
                    open=sorted(x["of"] for x in results if not x["theorem"] and x["of"] not in ports))

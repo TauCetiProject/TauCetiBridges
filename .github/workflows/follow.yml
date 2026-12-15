@@ -35,16 +35,21 @@ on:
         description: Have the branch's Build land it and publish its dataset (off, the branch and its Build are left for people to look at)
         type: boolean
         default: true
+      bump_from:
+        description: Compute a bump's bridges again, as if this Tau Ceti commit (on the old Mathlib; the site must have published its dataset) were pinned here
+        type: string
+        default: ''
 
 permissions: {}
 
+# A run by hand on another branch (bump_from, say) neither waits for main's nor takes its place.
 concurrency:
-  group: follow
+  group: follow${{ github.ref_name != 'main' && format('-{0}', github.ref_name) || '' }}
 
 env:
-  # The extractor the review site uses (as in build.yml).
-  EXTRACTOR_REPO: CBirkbeck/extractor
-  EXTRACTOR_SERIES: '0.18'
+  # As in build.yml.
+  EXTRACTOR_REPO: LeanTrustBuilders/extractor
+  EXTRACTOR_SERIES: '0.20'
 
 jobs:
   bridges:
@@ -76,9 +81,10 @@ jobs:
         id: where
         env:
           PIN: ${{ inputs.pin }}
+          BUMP_FROM: ${{ inputs.bump_from }}
         run: |
           set -euo pipefail
-          python3 scripts/pins.py ${PIN:+--pin "$PIN"} | tee -a "$GITHUB_OUTPUT"
+          python3 scripts/pins.py ${PIN:+--pin "$PIN"} ${BUMP_FROM:+--bump-from "$BUMP_FROM"} | tee -a "$GITHUB_OUTPUT"
       - name: Move the pin
         if: steps.where.outputs.moved == 'true'
         env:
