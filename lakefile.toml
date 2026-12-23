@@ -7,7 +7,7 @@ defaultTargets = ["TauCetiBridges"]
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
-rev = "0c107738cf41dbb01542771565f7d1bd4499418c"
+rev = "a6aa384582d87000366d08332f0d2562829cbe9d"
 
 # bridge_import, @[bridge] and @[bridge_refuted]: dependency-free, one commit per Lean toolchain
 # (c332694: Lean 4.37.0-rc1; a43659d: 4.37.0-rc2).
