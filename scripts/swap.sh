@@ -22,5 +22,10 @@ for where in /mnt /; do
   sudo fallocate -l "${size}G" "$file" || sudo dd if=/dev/zero of="$file" bs=1M count=$((size * 1024)) status=none
   sudo chmod 600 "$file" && sudo mkswap -q "$file" && sudo swapon "$file" && echo "swap: ${size}G on $where ($fs)"
 done
-sudo sysctl -q -w vm.max_map_count=262144 || true
+# Lean maps every olean it imports, and a part imports over 11,000 modules (three files each under the module
+# system). At 262144 mappings, part 3 of the Build of 2026-12-26 13:53 (11,083 modules, no swap) failed on import
+# with Lean naming this limit, and the review site's part 3 (11,364 modules) died the same way with 16 GB of swap
+# free: past the limit mmap fails, and so does malloc.
+sudo sysctl -q -w vm.max_map_count=2097152 || true
+sysctl vm.max_map_count
 free -h | sed -n 1,3p; df -h / /mnt 2>/dev/null | tail -n +2
