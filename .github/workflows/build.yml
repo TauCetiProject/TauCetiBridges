@@ -125,8 +125,12 @@ jobs:
         with:
           pattern: part-*
           path: ${{ runner.temp }}/parts
+      # 10 GB kept on the root disk, not the default 20: after the swap file the merge writes only the dataset
+      # (under 1 GB). With 20, the Builds of 2026-12-24 19:21 and 2026-12-25 07:05 had 27 GB free, one short of the
+      # 28 GB that gives the smallest swap file (8 GB), got none, and the merge ran three hours on the runner's own
+      # 3 GB of swap until its timeout. The Build of 2026-12-24 06:50, with 8 GB added, used 11 GB of swap in all.
       - name: Swap
-        run: scripts/swap.sh
+        run: scripts/swap.sh 10
       - name: Merge the parts into the dataset
         env:
           GH_TOKEN: ${{ github.token }}
