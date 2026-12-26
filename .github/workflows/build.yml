@@ -84,8 +84,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/workspace
+      # Reserve 10 GB, as the dataset job does: a part writes about 0.5 GB after this point. With the default 20,
+      # part 3 of the Build of 2026-12-26 13:53 had 27 GB free, got no swap, and failed on import with
+      # `Cannot allocate memory` under the memory guard; the other parts ran on the runner's own 3 GB of swap.
       - name: Swap
-        run: scripts/swap.sh
+        run: scripts/swap.sh 10
       - name: Extract part ${{ matrix.part }}, with the restored hashes
         env:
           GH_TOKEN: ${{ github.token }}
