@@ -87,6 +87,14 @@ jobs:
       # Reserve 10 GB, as the dataset job does: a part writes about 0.5 GB after this point. With the default 20,
       # part 3 of the Build of 2026-12-26 13:53 had 27 GB free, got no swap, and failed on import with
       # `Cannot allocate memory` under the memory guard; the other parts ran on the runner's own 3 GB of swap.
+      # The downloaded Lake cache is not read again once the workspace is built (its outputs are unpacked into
+      # .lake/build as copies), and it leaves too little room for the swap file: part 4 of the Builds of
+      # 2026-12-31 20:22 and 2027-01-01 07:45 had 11 GB free after the build, got no swap file, filled the runner's
+      # own 3 GB of swap within twenty minutes and ran until its time limit. Removed here, before the swap is sized.
+      - name: Room for the swap file
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/.lake/artifact-cache"
+          df -h / | tail -1
       - name: Swap
         run: scripts/swap.sh 10
       - name: Extract part ${{ matrix.part }}, with the restored hashes
@@ -135,6 +143,11 @@ jobs:
       # 4 GB kept since 2026-12-28: the Build of 2026-12-27 22:45 had 22 GB free after the parts, so 10 left the
       # same 8 GB file; the merge filled all 11 GB of swap by 01:19 and made no progress until its timeout (the
       # Build before it had peaked at 11.9 GB). With 4 the same runner gets an 18 GB file.
+      # The Lake cache is removed first, as in the parts: it is not read again after the build.
+      - name: Room for the swap file
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/.lake/artifact-cache"
+          df -h / | tail -1
       - name: Swap
         run: scripts/swap.sh 4
       - name: Merge the parts into the dataset
